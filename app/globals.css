@@ -1118,57 +1118,58 @@ main {
     color: #000 !important;
   }
 
-  /* R2-PC-1: the Variant A dark home surfaces and the /c/[id] card page
-     pair near-white text with dark backgrounds; print strips those
-     backgrounds, leaving the text illegible on paper. Force the dark
-     containers to white and their light text tokens to black. Brand
-     blue (#2563EB) and ink (#0A0A0A) backgrounds are site-wide, so
-     those two are reset only inside the home wrapper / card page,
-     where this build introduced them. */
-  .bg-\[\#0B0C10\],
-  .bg-\[\#15171D\],
-  .bg-\[\#1E2129\],
-  .bg-\[\#060F23\],
-  .bg-\[\#0A1C42\] {
-    background-color: #fff !important;
-  }
-
-  .bg-\[\#0B0C10\] .bg-\[\#2563EB\],
-  .bg-\[\#0A1C42\] .bg-\[\#2563EB\],
-  .bg-\[\#0B0C10\] .bg-\[\#0A0A0A\] {
-    background-color: #fff !important;
-  }
-
-  .text-\[\#F4F6FA\],
-  .text-\[\#C3C8D2\],
-  .text-\[\#9AA1B1\],
-  .text-\[\#6692F1\] {
+  /* Print legibility — universal reset (supersedes the R2-PC-1 enumerated
+     class list). Errands' print-to-PDF check (2026-11-30, 21 pages at
+     e57303c8) failed every inner page whose dark surfaces the enumerated
+     list never named: inner-page heroes on bg-[#0A0A0A] / bg-slate-950,
+     photo heroes and tiles (inline backgroundImage), dark bands, snapshot
+     panels and cards. A hand-listed reset rots as new surfaces are built,
+     so print now neutralises by construction: every element's background
+     is stripped, every text colour goes black, and colour adjustment is
+     forced to economy, so a background-printing browser cannot reproduce
+     the dark screen design on paper. Brand-blue and dark buttons/bands
+     print as plain black-text labels. */
+  *,
+  *::before,
+  *::after {
+    background-color: transparent !important;
+    background-image: none !important;
     color: #000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    text-decoration-color: #000 !important;
+    -webkit-print-color-adjust: economy !important;
+    print-color-adjust: economy !important;
   }
 
-  /* The white/NN opacity variants are used only by the card page. */
-  .bg-\[\#0B0C10\] .text-white,
-  .bg-\[\#0A1C42\] .text-white,
-  .bg-\[\#0A1C42\] .text-white\/85,
-  .bg-\[\#0A1C42\] .text-white\/70,
-  .bg-\[\#0A1C42\] .text-white\/60,
-  .bg-\[\#0A1C42\] .text-white\/50 {
-    color: #000 !important;
+  /* Decorative/backdrop photo layers: heroes and photo panels put a
+     real <img> (not a CSS background) behind their text. On paper the
+     photo becomes the dark surface, so the whole backdrop layer is
+     hidden; the text it carried prints black on white. */
+  .cinematic-photo,
+  .cinematic-aurora,
+  .cinematic-lines,
+  .cinematic-sweep,
+  .global-cinematic-backdrop {
+    display: none !important;
   }
 
-  /* The card's outline buttons keep a visible outline on paper. */
-  .bg-\[\#0A1C42\] .bg-white\/5 {
-    background-color: #fff !important;
-  }
-
-  .bg-\[\#0A1C42\] .border-white\/25 {
+  /* Glass panels on dark surfaces are outlined with white/opacity
+     borders; give those outlines a visible colour on paper. */
+  [class*="border-white"] {
     border-color: #000 !important;
   }
 
   /* The card page renders the white logo, invisible on white paper —
-     swap in the dark version of the same official logo for print. */
+     swap in the dark version of the same official logo for print. The
+     wordmark swap covers any white-wordmark use outside the (hidden)
+     header/footer. */
   img[src="/brand/logo-full-white.svg"] {
     content: url("/brand/logo-full.svg");
+  }
+
+  img[src="/brand/logo-wordmark-white.svg"] {
+    content: url("/brand/logo-wordmark.svg");
   }
 
   a[href^="http://"]::after,
