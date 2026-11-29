@@ -4,8 +4,12 @@
  * QuoteRequestForm keeps the visitor's nine field values in component
  * state and mirrors them to sessionStorage under this key, so a failed
  * submit, a step change, or a page reload never discards what the
- * visitor typed. The draft is tab-scoped (sessionStorage), holds only
- * the form's own fields, and is cleared on a successful submit.
+ * visitor typed. The wizard step the visitor was on rides along in the
+ * same record, so a reload also returns them to that step. The draft
+ * is tab-scoped (sessionStorage), holds only the form's own fields,
+ * and is cleared on a successful submit. There is no TTL by design:
+ * sessionStorage dies with the tab, and a successful submit clears
+ * the draft immediately.
  *
  * The parser is strict on purpose: a stored value that is not a JSON
  * object of known string fields parses to null and the form starts
@@ -51,12 +55,29 @@ export function isQuoteFormValuesEmpty(values: QuoteFormValues): boolean {
   return QUOTE_FORM_FIELDS.every((field) => values[field] === "");
 }
 
-export function serializeQuoteFormDraft(values: QuoteFormValues): string {
-  const draft: Partial<QuoteFormValues> = {};
+export function serializeQuoteFormDraft(values: QuoteFormValues, step: number = 1): string {
+  const draft: Partial<QuoteFormValues> & { step: number } = { step: step === 2 ? 2 : 1 };
   for (const field of QUOTE_FORM_FIELDS) {
     draft[field] = values[field];
   }
   return JSON.stringify(draft);
+}
+
+/** The wizard step stored beside the field values; anything but the
+ *  numbers 1 or 2 reads as "no stored step" and the form starts at 1. */
+export function readQuoteFormDraftStep(raw: string | null): 1 | 2 | null {
+  if (!raw) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return null;
+  }
+  const step = (parsed as Record<string, unknown>).step;
+  return step === 1 || step === 2 ? step : null;
 }
 
 export function readQuoteFormDraft(raw: string | null): QuoteFormValues | null {

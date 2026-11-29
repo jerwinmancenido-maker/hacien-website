@@ -10,6 +10,7 @@ import {
   emptyQuoteFormValues,
   isQuoteFormValuesEmpty,
   readQuoteFormDraft,
+  readQuoteFormDraftStep,
   serializeQuoteFormDraft,
   type QuoteFormField,
   type QuoteFormValues,
@@ -28,47 +29,56 @@ export function QuoteRequestForm({ turnstileSiteKey }: { turnstileSiteKey: strin
   const formRef = useRef<HTMLFormElement>(null);
   const startedAtInputRef = useRef<HTMLInputElement>(null);
   const formStartedAtRef = useRef<number | null>(null);
-  const submittingRef = useRef(false);
-  const draftHydratedRef = useRef(false);
+  // F-D11-03 (R2): the persist effect below may not touch storage until
+  // this flips — and it flips only in the same batch that applies the
+  // restored values, or after storage was read and found empty. That
+  // ordering is what keeps the mount sequence itself from wiping the
+  // stored draft before the restore lands.
+  const [draftReady, setDraftReady] = useState(false);
 
-  // Restore the session draft once, on mount. The read is synchronous
-  // and unlocks saving before it returns, so the empty initial state
-  // can never overwrite the stored draft; the state itself is applied
-  // a tick later (the codebase's pattern for mount state, see AiChat).
+  // Restore the session draft once, on mount. Storage is only READ
+  // here; the restored values are applied a tick later (the codebase's
+  // pattern for mount state, see AiChat) and draftReady flips in the
+  // same batch, so the persist effect can never run against the empty
+  // initial values while a draft is still waiting to be applied.
   useEffect(() => {
-    let draft: QuoteFormValues | null = null;
+    let raw: string | null = null;
     try {
-      draft = readQuoteFormDraft(
-        window.sessionStorage.getItem(QUOTE_FORM_DRAFT_STORAGE_KEY),
-      );
+      raw = window.sessionStorage.getItem(QUOTE_FORM_DRAFT_STORAGE_KEY);
     } catch {
       // Storage unavailable: the form still works, it just cannot persist.
     }
-    draftHydratedRef.current = true;
-    if (!draft) return;
-    const restored = draft;
+    const draft = readQuoteFormDraft(raw);
+    const restoredStep = draft ? readQuoteFormDraftStep(raw) : null;
     const timer = setTimeout(() => {
-      setValues(restored);
+      if (draft) {
+        setValues(draft);
+        if (restoredStep) setStep(restoredStep);
+      }
+      setDraftReady(true);
     }, 0);
     return () => clearTimeout(timer);
   }, []);
 
-  // Mirror the entries to the session draft as they change.
+  // Mirror the entries (and the wizard step) to the session draft as
+  // they change — but only once the mount restore has fully applied
+  // (draftReady). Before that this effect must not write or clear
+  // storage: the empty initial state is not the visitor's draft.
   useEffect(() => {
-    if (!draftHydratedRef.current) return;
+    if (!draftReady) return;
     try {
       if (isQuoteFormValuesEmpty(values)) {
         window.sessionStorage.removeItem(QUOTE_FORM_DRAFT_STORAGE_KEY);
       } else {
         window.sessionStorage.setItem(
           QUOTE_FORM_DRAFT_STORAGE_KEY,
-          serializeQuoteFormDraft(values),
+          serializeQuoteFormDraft(values, step),
         );
       }
     } catch {
       // Storage unavailable: the in-state copy still survives a failed submit.
     }
-  }, [values]);
+  }, [values, step, draftReady]);
 
   function setField(field: QuoteFormField) {
     return (
@@ -99,11 +109,18 @@ export function QuoteRequestForm({ turnstileSiteKey }: { turnstileSiteKey: strin
     if (startedAtInputRef.current) startedAtInputRef.current.value = "";
   }
 
+  // The error panel replaces the form element, so when the form
+  // remounts for a retry its hidden timing input is recreated empty.
+  // Re-apply the recorded start time on every commit so a retry keeps
+  // the visitor's original fill start (see the error path below).
+  useEffect(() => {
+    if (startedAtInputRef.current && formStartedAtRef.current) {
+      startedAtInputRef.current.value = String(formStartedAtRef.current);
+    }
+  });
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    // F-D11-04 (handler half): the guard lives in the handler itself, not
-    // only on the submit button's disabled state.
-    if (submittingRef.current) return;
     markFormStarted();
     const form = event.currentTarget;
     const data = new FormData(form);
@@ -129,27 +146,27 @@ export function QuoteRequestForm({ turnstileSiteKey }: { turnstileSiteKey: strin
       submittedAt: new Date().toISOString(),
     };
 
-    submittingRef.current = true;
     setStatus("sending");
-    try {
-      const result = await sendInquiryEmail(payload);
+    const result = await sendInquiryEmail(payload);
 
-      if (result.success) {
-        setReferenceNumber(result.referenceNumber || "");
-        setStatus("success");
-        setValues(emptyQuoteFormValues());
-        clearDraft();
-        setTurnstileResetSignal((value) => value + 1);
-        resetFormTiming();
-      } else {
-        // The entries stay in state: returning to the form shows them intact.
-        setStatus("error");
-        setErrorMessage(result.error || "Unable to send. Please try again later.");
-        setTurnstileResetSignal((value) => value + 1);
-        resetFormTiming();
-      }
-    } finally {
-      submittingRef.current = false;
+    if (result.success) {
+      setReferenceNumber(result.referenceNumber || "");
+      setStatus("success");
+      setValues(emptyQuoteFormValues());
+      clearDraft();
+      setTurnstileResetSignal((value) => value + 1);
+      resetFormTiming();
+    } else {
+      // The entries stay in state: returning to the form shows them
+      // intact. The form timing is deliberately NOT reset here: the
+      // retry is the same fill, so it keeps the original start time.
+      // Resetting it would make a quick retry fail the server's
+      // minimum-fill-time check even though the visitor started
+      // filling the form long before; a fresh form still starts its
+      // own clock at its first interaction.
+      setStatus("error");
+      setErrorMessage(result.error || "Unable to send. Please try again later.");
+      setTurnstileResetSignal((value) => value + 1);
     }
   }
 
