@@ -12,7 +12,7 @@ import { localBusinessJsonLd, organizationJsonLd } from "@/lib/seo/json-ld";
 import { GlobalCinematicBackdrop } from "@/components/GlobalCinematicBackdrop";
 import { QuoteCartProvider } from "@/components/QuoteCartProvider";
 import { LenisProvider } from "@/components/motion/LenisProvider";
-import { founderLine } from "@/data/companyContact";
+import { companyContact, founderLine } from "@/data/companyContact";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -125,6 +125,15 @@ gtag('config', '${gaId}', {
             <main id="content" tabIndex={-1}>{children}</main>
             <HideOnCardPages>
               <Footer />
+              {/* Print-only: the footer above is hidden in print, so the
+                  printout ends with this one compact contact line instead
+                  (shown only by the @media print rules in globals.css).
+                  Details are the ones the footer renders from
+                  data/companyContact — email and office address; the site
+                  publishes no phone number, so the line carries none. */}
+              <div className="print-contact-line">
+                {companyContact.legalName} · {companyContact.email} · {companyContact.addressOneLine}
+              </div>
             </HideOnCardPages>
             <FloatingChat turnstileSiteKey={process.env.TURNSTILE_SITE_KEY || ""} aiConfigured={Boolean(process.env.ANTHROPIC_API_KEY)} />
             {/* Bottom scroll room: at maximum scroll the sticky header would

@@ -24,6 +24,17 @@ const ROOT = process.cwd();
  * whole-tree census of dark surfaces as a guard: the census proves the
  * exposure is real and non-trivial, so if the universal declarations ever
  * disappear the failure is loud rather than silent.
+ *
+ * Send-back round (PR #114 R2, CTO/Bugbot): the first universal-reset
+ * head hid only the .cinematic-* backdrop layers. The EnterpriseMediaImage
+ * category photos on /products are real <img> elements with the
+ * "Supported Area" badge overlaid on the photo — the photo kept printing
+ * and the badge, reset to black, was illegible on it. Card photos with
+ * overlaid text now carry the .card-photo-backdrop marker and are hidden
+ * with the backdrop layers; the same pin covers the home solutions cards
+ * (number chip overlaid on the photo). This round also adds the
+ * print-only business contact line that ends the printout in place of
+ * the hidden footer.
  */
 function read(rel: string): string {
   return readFileSync(join(ROOT, rel), "utf8");
@@ -127,6 +138,43 @@ describe("print stylesheet neutralises dark surfaces (universal reset)", () => {
     ]) {
       expect(block, `print block must hide ${cls}`).toContain(cls);
     }
+  });
+
+  it("hides card photo backdrops in the same rule as the cinematic layers", () => {
+    // The marker must sit inside the backdrop rule that actually carries
+    // display: none — merely appearing somewhere in the print block
+    // would not hide anything.
+    const ruleStart = block.indexOf(".cinematic-photo");
+    expect(ruleStart).toBeGreaterThan(-1);
+    const rule = block.slice(ruleStart, block.indexOf("}", ruleStart));
+    expect(rule).toContain(".card-photo-backdrop");
+    expect(rule).toContain("display: none");
+    // Wiring: the two EnterpriseMediaImage usages whose photos carry
+    // overlaid text outside a cinematic wrapper must carry the marker —
+    // the /products category cards ("Supported Area" badge) and the
+    // home solutions cards (number chip). Thumbnails beside copy have
+    // no overlaid text and intentionally stay printable content.
+    expect(read("app/products/page.tsx")).toContain("card-photo-backdrop");
+    expect(read("components/HomeV3Sections.tsx")).toContain("card-photo-backdrop");
+  });
+
+  it("ends the printout with the business contact line instead of the footer", () => {
+    const css = read("app/globals.css");
+    // Screen: the line never shows.
+    expect(css).toMatch(/\.print-contact-line\s*\{\s*display: none;/);
+    // Print: the line shows, at the end of the document flow.
+    const ruleStart = block.indexOf(".print-contact-line");
+    expect(ruleStart).toBeGreaterThan(-1);
+    const rule = block.slice(ruleStart, block.indexOf("}", ruleStart));
+    expect(rule).toContain("display: block");
+    // Wiring + source of the details: the layout renders the line from
+    // data/companyContact — the same email and address the footer shows
+    // on screen. The site publishes no phone number; the line has none.
+    const layout = read("app/layout.tsx");
+    expect(layout).toContain("print-contact-line");
+    expect(layout).toContain("companyContact.legalName");
+    expect(layout).toContain("companyContact.email");
+    expect(layout).toContain("companyContact.addressOneLine");
   });
 
   it("gives white/opacity borders a visible colour on paper", () => {

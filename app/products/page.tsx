@@ -111,6 +111,7 @@ export default async function ProductsPage() {
                       <EnterpriseMediaImage
                         image={categoryImages[category.slug] || "dataCenter"}
                         sizes={enterpriseCardSizes}
+                        className="card-photo-backdrop"
                       />
                       <div
                         className="absolute inset-0"

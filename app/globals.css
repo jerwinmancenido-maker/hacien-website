@@ -1100,6 +1100,13 @@ main {
   background-color: #1f54c8;
 }
 
+/* Print-only business contact line (rendered in app/layout.tsx next to
+   the Footer): the footer itself is hidden in print, so the printout
+   ends with this one compact line instead. Never shown on screen. */
+.print-contact-line {
+  display: none;
+}
+
 /* Minimal print stylesheet — hide chrome; black on white; show external URLs */
 @media print {
   header,
@@ -1111,6 +1118,18 @@ main {
   [aria-label="Open chat with the HACIEN team"],
   aside[role="dialog"][aria-label="Cookie preferences"] {
     display: none !important;
+  }
+
+  /* The footer is hidden above; end the printout with one compact
+     business contact line — the email and office address the footer
+     renders from data/companyContact (the site publishes no phone
+     number, so the line carries none). */
+  .print-contact-line {
+    display: block !important;
+    margin-top: 24px;
+    font-size: 10.5px;
+    line-height: 1.5;
+    text-align: center;
   }
 
   body {
@@ -1145,12 +1164,22 @@ main {
   /* Decorative/backdrop photo layers: heroes and photo panels put a
      real <img> (not a CSS background) behind their text. On paper the
      photo becomes the dark surface, so the whole backdrop layer is
-     hidden; the text it carried prints black on white. */
+     hidden; the text it carried prints black on white.
+     Card photo backdrops (.card-photo-backdrop) are the same family
+     outside the cinematic wrappers: EnterpriseMediaImage card photos
+     with text overlaid on the photo itself — the "Supported Area"
+     badge on /products category cards and the number chip on the home
+     solutions cards (CTO send-back on PR #114: the first head hid only
+     the cinematic layers, so those photos kept printing and the badge
+     text, reset to black, sat illegible on the dark photo). Photos
+     beside copy (card thumbnails, product photos) carry no overlaid
+     text and still print as content. */
   .cinematic-photo,
   .cinematic-aurora,
   .cinematic-lines,
   .cinematic-sweep,
-  .global-cinematic-backdrop {
+  .global-cinematic-backdrop,
+  .card-photo-backdrop {
     display: none !important;
   }
 

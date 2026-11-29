@@ -122,6 +122,7 @@ export function SolutionsV3() {
                   <EnterpriseMediaImage
                     image={solutionImages[solution.slug] || "network"}
                     sizes={enterpriseCardSizes}
+                    className="card-photo-backdrop"
                   />
                   <div
                     className="absolute inset-0"
