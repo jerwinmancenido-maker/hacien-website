@@ -13,6 +13,7 @@ import {
   emptyQuoteFormValues,
   isQuoteFormValuesEmpty,
   readQuoteFormDraft,
+  readQuoteFormDraftStartedAt,
   readQuoteFormDraftStep,
   serializeQuoteFormDraft,
   type QuoteFormValues,
@@ -86,6 +87,36 @@ describe("quote form draft store", () => {
     expect(readQuoteFormDraft(serializeQuoteFormDraft(filled, 2))).toEqual(filled);
   });
 
+  it("round-trips the fill start beside the field values and the step (R3)", () => {
+    const startedAt = 1_799_000_000_000;
+    const raw = serializeQuoteFormDraft(filled, 2, startedAt);
+    expect(readQuoteFormDraftStartedAt(raw)).toBe(startedAt);
+    // The values and step parsers treat the start key like any other
+    // extra key — each reader owns exactly its own slice of the record.
+    expect(readQuoteFormDraft(raw)).toEqual(filled);
+    expect(readQuoteFormDraftStep(raw)).toBe(2);
+  });
+
+  it("reads a missing or invalid fill start as no stored start (R3)", () => {
+    // Absent: drafts written before R3 (or by the no-start call shape).
+    expect(readQuoteFormDraftStartedAt(serializeQuoteFormDraft(filled, 2))).toBeNull();
+    expect(readQuoteFormDraftStartedAt(serializeQuoteFormDraft(filled, 2, null))).toBeNull();
+    // Invalid values are never coerced into a timestamp.
+    expect(readQuoteFormDraftStartedAt(JSON.stringify({ formStartedAt: "1799000000000" }))).toBeNull();
+    expect(readQuoteFormDraftStartedAt(JSON.stringify({ formStartedAt: 0 }))).toBeNull();
+    expect(readQuoteFormDraftStartedAt(JSON.stringify({ formStartedAt: -5 }))).toBeNull();
+    expect(readQuoteFormDraftStartedAt(JSON.stringify({ formStartedAt: 1.5 }))).toBeNull();
+    expect(readQuoteFormDraftStartedAt(JSON.stringify({ formStartedAt: null }))).toBeNull();
+    expect(readQuoteFormDraftStartedAt(JSON.stringify({ name: "Maria Santos" }))).toBeNull();
+    expect(readQuoteFormDraftStartedAt(null)).toBeNull();
+    expect(readQuoteFormDraftStartedAt("")).toBeNull();
+    expect(readQuoteFormDraftStartedAt("not-json")).toBeNull();
+    expect(readQuoteFormDraftStartedAt("[]")).toBeNull();
+    // Serializing an invalid start omits the key entirely.
+    expect(readQuoteFormDraftStartedAt(serializeQuoteFormDraft(filled, 1, 0))).toBeNull();
+    expect(readQuoteFormDraftStartedAt(serializeQuoteFormDraft(filled, 1, -1))).toBeNull();
+  });
+
   it("reads a missing or malformed step as no stored step", () => {
     expect(readQuoteFormDraftStep(null)).toBeNull();
     expect(readQuoteFormDraftStep("")).toBeNull();
@@ -138,9 +169,18 @@ describe("QuoteRequestForm draft wiring (F-D11-03)", () => {
   });
 
   it("stores and restores the wizard step with the draft (R2)", () => {
-    expect(form).toContain("serializeQuoteFormDraft(values, step)");
+    expect(form).toContain("serializeQuoteFormDraft(values, step, formStartedAtRef.current)");
     expect(form).toContain("readQuoteFormDraftStep");
     expect(form).toContain("setStep(restoredStep)");
+  });
+
+  it("stores and restores the fill start with the draft (R3)", () => {
+    // The restore must apply the stored start to the same record the
+    // retry fix re-applies to the remounted timing input — and a draft
+    // without a usable start must fall back to a clock that starts at
+    // restore time, never to a clock that starts at the submit click.
+    expect(form).toContain("readQuoteFormDraftStartedAt");
+    expect(form).toContain("formStartedAtRef.current = restoredStartedAt ?? Date.now();");
   });
 
   it("keeps the original fill start across a failed submit (R2 retry timing)", () => {
@@ -187,6 +227,25 @@ describe("send timing gate — the other half of the retry fix", () => {
     });
     // Past the timing gate: this payload is rejected later, by
     // inquiry-type validation — proving the carried start was accepted.
+    expect(result.success).toBe(false);
+    expect(result.error).toBe("Please choose a valid inquiry type.");
+  });
+
+  it("lets a restored start through the timing gate on the first attempt once 3 seconds have passed (R3)", async () => {
+    // The R3 scenario from the other side of the gate: the restored
+    // form submits for the first time since the reload, carrying the
+    // start the draft stored (or the restore-time fallback, once 3
+    // seconds have passed since the restore). The first attempt must
+    // be measured from that start, not from the submit click.
+    const result = await sendInquiryEmail({
+      type: "Contact Inquiry",
+      website: "",
+      formStartedAt: String(Date.now() - 3_500),
+      inquiryType: "Not a listed type",
+      name: "Example Person",
+      email: "restored-timing@example.com",
+      message: "Hello.",
+    });
     expect(result.success).toBe(false);
     expect(result.error).toBe("Please choose a valid inquiry type.");
   });

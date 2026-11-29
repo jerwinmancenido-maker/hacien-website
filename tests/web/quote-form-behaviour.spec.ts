@@ -34,6 +34,7 @@ import { sendInquiryEmail } from "@/app/actions/send-inquiry";
 import { QuoteRequestForm } from "@/components/QuoteRequestForm";
 import {
   QUOTE_FORM_DRAFT_STORAGE_KEY,
+  readQuoteFormDraftStartedAt,
   serializeQuoteFormDraft,
   type QuoteFormValues,
 } from "@/lib/quote-form-draft";
@@ -218,6 +219,115 @@ describe("QuoteRequestForm behaviour (F-D11-03)", () => {
     // quote-form-draft.spec.ts.)
     expect(secondStartedAt).toBe(firstStartedAt);
     expect(container?.textContent).toContain("Quotation request sent");
+  });
+
+  it("restores the original fill start on reload — the first submit carries it (R3)", async () => {
+    mockSend.mockResolvedValue({ success: true, referenceNumber: "HAC-TEST-3" });
+    // A draft from before the reload: step 2, and the visitor started
+    // filling it 10 seconds ago — long past the server's 3-second
+    // minimum-fill-time check.
+    const startedAt = Date.now() - 10_000;
+    window.sessionStorage.setItem(
+      QUOTE_FORM_DRAFT_STORAGE_KEY,
+      serializeQuoteFormDraft(filled, 2, startedAt),
+    );
+
+    mount();
+    await settle();
+    // The restored start is already on the form before any interaction:
+    // the hidden timing input is populated from the restored record,
+    // not left empty for the submit click to fill.
+    expect((field("formStartedAt") as HTMLInputElement).value).toBe(String(startedAt));
+
+    submitForm();
+    await settle();
+    expect(mockSend).toHaveBeenCalledTimes(1);
+    const payload = mockSend.mock.calls[0][0] as { formStartedAt?: unknown };
+    // The FIRST post-reload attempt carries the original start, so the
+    // server measures from when the visitor actually started filling
+    // the form and the attempt passes the timing gate (the gate itself
+    // is pinned in quote-form-draft.spec.ts). On the R2 code the draft
+    // held no start at all: this payload carried a fresh timestamp
+    // from the submit click and was always rejected.
+    expect(payload.formStartedAt).toBe(String(startedAt));
+    expect(container?.textContent).toContain("Quotation request sent");
+  });
+
+  it("keeps the restored start in the stored draft across the reload (R3)", async () => {
+    const startedAt = Date.now() - 10_000;
+    window.sessionStorage.setItem(
+      QUOTE_FORM_DRAFT_STORAGE_KEY,
+      serializeQuoteFormDraft(filled, 2, startedAt),
+    );
+    mount();
+    await settle();
+    // The persist mirror re-writes the draft after the restore; the
+    // start must survive that round trip, or a second reload would
+    // lose it again.
+    expect(
+      readQuoteFormDraftStartedAt(window.sessionStorage.getItem(QUOTE_FORM_DRAFT_STORAGE_KEY)),
+    ).toBe(startedAt);
+  });
+
+  it("starts the clock at restore time when the stored start is missing (R3 fallback)", async () => {
+    mockSend.mockResolvedValue({ success: false, error: "Unable to send. Please try again later." });
+    // A pre-R3 draft: fields and step, but no stored start.
+    window.sessionStorage.setItem(QUOTE_FORM_DRAFT_STORAGE_KEY, serializeQuoteFormDraft(filled, 2));
+
+    const before = Date.now();
+    mount();
+    await settle();
+    const after = Date.now();
+
+    // Before any interaction, the timing input already holds the
+    // fallback start — the moment of the restore — instead of staying
+    // empty until the submit click. On the R2 code it stayed empty
+    // here and the click itself became the start.
+    const timingInput = field("formStartedAt") as HTMLInputElement;
+    expect(timingInput.value).not.toBe("");
+    const fallbackStart = Number(timingInput.value);
+    expect(Number.isInteger(fallbackStart)).toBe(true);
+    expect(fallbackStart).toBeGreaterThanOrEqual(before);
+    expect(fallbackStart).toBeLessThanOrEqual(after);
+
+    submitForm();
+    await settle();
+    expect(mockSend).toHaveBeenCalledTimes(1);
+    const payload = mockSend.mock.calls[0][0] as { formStartedAt?: unknown };
+    // The immediate submit carries the restore-time start identically,
+    // so it is still inside the 3-second window and the server's
+    // timing gate holds it — the fallback restores the fresh-form
+    // treatment, it does not smuggle the submit past the check. (A
+    // start that is 3+ seconds old passes the same gate; pinned in
+    // quote-form-draft.spec.ts.)
+    expect(payload.formStartedAt).toBe(timingInput.value);
+    expect(Date.now() - fallbackStart).toBeLessThan(3_000);
+  });
+
+  it("starts the clock at restore time when the stored start is invalid (R3 fallback)", async () => {
+    // A stored start that is not a timestamp this code wrote must be
+    // read as absent — never coerced into the payload.
+    window.sessionStorage.setItem(
+      QUOTE_FORM_DRAFT_STORAGE_KEY,
+      JSON.stringify({ ...filled, step: 2, formStartedAt: "not-a-timestamp" }),
+    );
+
+    const before = Date.now();
+    mount();
+    await settle();
+    const after = Date.now();
+
+    const timingInput = field("formStartedAt") as HTMLInputElement;
+    expect(timingInput.value).not.toBe("not-a-timestamp");
+    const fallbackStart = Number(timingInput.value);
+    expect(Number.isInteger(fallbackStart)).toBe(true);
+    expect(fallbackStart).toBeGreaterThanOrEqual(before);
+    expect(fallbackStart).toBeLessThanOrEqual(after);
+    // And the mirror re-persists the fallback, replacing the invalid
+    // value with a real start.
+    expect(
+      readQuoteFormDraftStartedAt(window.sessionStorage.getItem(QUOTE_FORM_DRAFT_STORAGE_KEY)),
+    ).toBe(fallbackStart);
   });
 
   it("clears the stored draft after a successful submit", async () => {

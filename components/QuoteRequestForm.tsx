@@ -10,6 +10,7 @@ import {
   emptyQuoteFormValues,
   isQuoteFormValuesEmpty,
   readQuoteFormDraft,
+  readQuoteFormDraftStartedAt,
   readQuoteFormDraftStep,
   serializeQuoteFormDraft,
   type QuoteFormField,
@@ -50,10 +51,22 @@ export function QuoteRequestForm({ turnstileSiteKey }: { turnstileSiteKey: strin
     }
     const draft = readQuoteFormDraft(raw);
     const restoredStep = draft ? readQuoteFormDraftStep(raw) : null;
+    const restoredStartedAt = draft ? readQuoteFormDraftStartedAt(raw) : null;
     const timer = setTimeout(() => {
       if (draft) {
         setValues(draft);
         if (restoredStep) setStep(restoredStep);
+        // F-D11-03 (R3): the fill start rides with the draft. Restoring
+        // the fields and the step without it left the first post-reload
+        // "Request a Quote" click to start the clock and submit in the
+        // same gesture, so the server's 3-second minimum-fill-time
+        // check always rejected that first attempt. A draft whose
+        // stored start is missing or invalid starts its clock at
+        // restore time instead — the same treatment a fresh form
+        // gets — and the server check holds its first submit for the
+        // full 3 seconds. The re-apply effect below then populates
+        // the hidden timing input from this record.
+        formStartedAtRef.current = restoredStartedAt ?? Date.now();
       }
       setDraftReady(true);
     }, 0);
@@ -72,7 +85,7 @@ export function QuoteRequestForm({ turnstileSiteKey }: { turnstileSiteKey: strin
       } else {
         window.sessionStorage.setItem(
           QUOTE_FORM_DRAFT_STORAGE_KEY,
-          serializeQuoteFormDraft(values, step),
+          serializeQuoteFormDraft(values, step, formStartedAtRef.current),
         );
       }
     } catch {
