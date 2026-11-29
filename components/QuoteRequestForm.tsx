@@ -1,10 +1,21 @@
 "use client";
 
-import { useState, useRef, useId } from "react";
+import { useState, useRef, useId, useEffect } from "react";
 import Link from "next/link";
 import { sendInquiryEmail } from "@/app/actions/send-inquiry";
 import { replyTime } from "@/data/companyContact";
 import { TurnstileField } from "@/components/TurnstileField";
+import {
+  QUOTE_FORM_DRAFT_STORAGE_KEY,
+  emptyQuoteFormValues,
+  isQuoteFormValuesEmpty,
+  readQuoteFormDraft,
+  readQuoteFormDraftStartedAt,
+  readQuoteFormDraftStep,
+  serializeQuoteFormDraft,
+  type QuoteFormField,
+  type QuoteFormValues,
+} from "@/lib/quote-form-draft";
 
 export function QuoteRequestForm({ turnstileSiteKey }: { turnstileSiteKey: string }) {
   const baseId = useId();
@@ -13,9 +24,91 @@ export function QuoteRequestForm({ turnstileSiteKey }: { turnstileSiteKey: strin
   const [referenceNumber, setReferenceNumber] = useState("");
   const [step, setStep] = useState(1);
   const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
+  // F-D11-03: the visitor's entries live in state (mirrored to a session
+  // draft below), so a failed submit or a reload never discards them.
+  const [values, setValues] = useState<QuoteFormValues>(emptyQuoteFormValues);
   const formRef = useRef<HTMLFormElement>(null);
   const startedAtInputRef = useRef<HTMLInputElement>(null);
   const formStartedAtRef = useRef<number | null>(null);
+  // F-D11-03 (R2): the persist effect below may not touch storage until
+  // this flips — and it flips only in the same batch that applies the
+  // restored values, or after storage was read and found empty. That
+  // ordering is what keeps the mount sequence itself from wiping the
+  // stored draft before the restore lands.
+  const [draftReady, setDraftReady] = useState(false);
+
+  // Restore the session draft once, on mount. Storage is only READ
+  // here; the restored values are applied a tick later (the codebase's
+  // pattern for mount state, see AiChat) and draftReady flips in the
+  // same batch, so the persist effect can never run against the empty
+  // initial values while a draft is still waiting to be applied.
+  useEffect(() => {
+    let raw: string | null = null;
+    try {
+      raw = window.sessionStorage.getItem(QUOTE_FORM_DRAFT_STORAGE_KEY);
+    } catch {
+      // Storage unavailable: the form still works, it just cannot persist.
+    }
+    const draft = readQuoteFormDraft(raw);
+    const restoredStep = draft ? readQuoteFormDraftStep(raw) : null;
+    const restoredStartedAt = draft ? readQuoteFormDraftStartedAt(raw) : null;
+    const timer = setTimeout(() => {
+      if (draft) {
+        setValues(draft);
+        if (restoredStep) setStep(restoredStep);
+        // F-D11-03 (R3): the fill start rides with the draft. Restoring
+        // the fields and the step without it left the first post-reload
+        // "Request a Quote" click to start the clock and submit in the
+        // same gesture, so the server's 3-second minimum-fill-time
+        // check always rejected that first attempt. A draft whose
+        // stored start is missing or invalid starts its clock at
+        // restore time instead — the same treatment a fresh form
+        // gets — and the server check holds its first submit for the
+        // full 3 seconds. The re-apply effect below then populates
+        // the hidden timing input from this record.
+        formStartedAtRef.current = restoredStartedAt ?? Date.now();
+      }
+      setDraftReady(true);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Mirror the entries (and the wizard step) to the session draft as
+  // they change — but only once the mount restore has fully applied
+  // (draftReady). Before that this effect must not write or clear
+  // storage: the empty initial state is not the visitor's draft.
+  useEffect(() => {
+    if (!draftReady) return;
+    try {
+      if (isQuoteFormValuesEmpty(values)) {
+        window.sessionStorage.removeItem(QUOTE_FORM_DRAFT_STORAGE_KEY);
+      } else {
+        window.sessionStorage.setItem(
+          QUOTE_FORM_DRAFT_STORAGE_KEY,
+          serializeQuoteFormDraft(values, step, formStartedAtRef.current),
+        );
+      }
+    } catch {
+      // Storage unavailable: the in-state copy still survives a failed submit.
+    }
+  }, [values, step, draftReady]);
+
+  function setField(field: QuoteFormField) {
+    return (
+      event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
+    ) => {
+      const next = event.target.value;
+      setValues((current) => ({ ...current, [field]: next }));
+    };
+  }
+
+  function clearDraft() {
+    try {
+      window.sessionStorage.removeItem(QUOTE_FORM_DRAFT_STORAGE_KEY);
+    } catch {
+      // Nothing to clear when storage is unavailable.
+    }
+  }
 
   function markFormStarted() {
     if (formStartedAtRef.current) return;
@@ -28,6 +121,16 @@ export function QuoteRequestForm({ turnstileSiteKey }: { turnstileSiteKey: strin
     formStartedAtRef.current = null;
     if (startedAtInputRef.current) startedAtInputRef.current.value = "";
   }
+
+  // The error panel replaces the form element, so when the form
+  // remounts for a retry its hidden timing input is recreated empty.
+  // Re-apply the recorded start time on every commit so a retry keeps
+  // the visitor's original fill start (see the error path below).
+  useEffect(() => {
+    if (startedAtInputRef.current && formStartedAtRef.current) {
+      startedAtInputRef.current.value = String(formStartedAtRef.current);
+    }
+  });
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,14 +165,21 @@ export function QuoteRequestForm({ turnstileSiteKey }: { turnstileSiteKey: strin
     if (result.success) {
       setReferenceNumber(result.referenceNumber || "");
       setStatus("success");
-      form.reset();
+      setValues(emptyQuoteFormValues());
+      clearDraft();
       setTurnstileResetSignal((value) => value + 1);
       resetFormTiming();
     } else {
+      // The entries stay in state: returning to the form shows them
+      // intact. The form timing is deliberately NOT reset here: the
+      // retry is the same fill, so it keeps the original start time.
+      // Resetting it would make a quick retry fail the server's
+      // minimum-fill-time check even though the visitor started
+      // filling the form long before; a fresh form still starts its
+      // own clock at its first interaction.
       setStatus("error");
       setErrorMessage(result.error || "Unable to send. Please try again later.");
       setTurnstileResetSignal((value) => value + 1);
-      resetFormTiming();
     }
   }
 
@@ -103,7 +213,7 @@ export function QuoteRequestForm({ turnstileSiteKey }: { turnstileSiteKey: strin
             {errorMessage}
           </p>
           <button
-            onClick={() => { setStatus("idle"); setStep(1); }}
+            onClick={() => { setStatus("idle"); }}
             className="mt-4 rounded border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100"
           >
             Try again
@@ -164,7 +274,8 @@ export function QuoteRequestForm({ turnstileSiteKey }: { turnstileSiteKey: strin
                   name="requirementType"
                   aria-label="Requirement type"
                   className="focus-ring w-full rounded border border-grey-200 px-3 py-2"
-                  defaultValue=""
+                  value={values.requirementType}
+                  onChange={setField("requirementType")}
                 >
                   <option value="" disabled>
                     Requirement type
@@ -187,7 +298,8 @@ export function QuoteRequestForm({ turnstileSiteKey }: { turnstileSiteKey: strin
                   name="budgetRange"
                   aria-label="Budget range"
                   className="focus-ring w-full rounded border border-grey-200 px-3 py-2"
-                  defaultValue=""
+                  value={values.budgetRange}
+                  onChange={setField("budgetRange")}
                 >
                   <option value="" disabled>
                     Budget range
@@ -209,7 +321,8 @@ export function QuoteRequestForm({ turnstileSiteKey }: { turnstileSiteKey: strin
                   name="timeline"
                   aria-label="Target timeline"
                   className="focus-ring w-full rounded border border-grey-200 px-3 py-2"
-                  defaultValue=""
+                  value={values.timeline}
+                  onChange={setField("timeline")}
                 >
                   <option value="" disabled>
                     Target timeline
@@ -233,6 +346,8 @@ export function QuoteRequestForm({ turnstileSiteKey }: { turnstileSiteKey: strin
                   placeholder="Describe products, specifications, quantities, or the delivery location"
                   rows={5}
                   className="focus-ring w-full rounded border border-grey-200 px-3 py-2"
+                  value={values.message}
+                  onChange={setField("message")}
                 />
               </div>
             </>
@@ -251,6 +366,8 @@ export function QuoteRequestForm({ turnstileSiteKey }: { turnstileSiteKey: strin
                   autoComplete="name"
                   placeholder="Name"
                   className="focus-ring w-full rounded border border-grey-200 px-3 py-2"
+                  value={values.name}
+                  onChange={setField("name")}
                 />
               </div>
               <div>
@@ -266,6 +383,8 @@ export function QuoteRequestForm({ turnstileSiteKey }: { turnstileSiteKey: strin
                   autoComplete="organization"
                   placeholder="Company / organization"
                   className="focus-ring w-full rounded border border-grey-200 px-3 py-2"
+                  value={values.company}
+                  onChange={setField("company")}
                 />
               </div>
               <div>
@@ -282,6 +401,8 @@ export function QuoteRequestForm({ turnstileSiteKey }: { turnstileSiteKey: strin
                   autoComplete="email"
                   placeholder="Email"
                   className="focus-ring w-full rounded border border-grey-200 px-3 py-2"
+                  value={values.email}
+                  onChange={setField("email")}
                 />
               </div>
               <div>
@@ -295,6 +416,8 @@ export function QuoteRequestForm({ turnstileSiteKey }: { turnstileSiteKey: strin
                   autoComplete="tel"
                   placeholder="Phone number"
                   className="focus-ring w-full rounded border border-grey-200 px-3 py-2"
+                  value={values.phone}
+                  onChange={setField("phone")}
                 />
               </div>
               <div>
@@ -308,6 +431,8 @@ export function QuoteRequestForm({ turnstileSiteKey }: { turnstileSiteKey: strin
                   autoComplete="organization-title"
                   placeholder="Industry / organization type"
                   className="focus-ring w-full rounded border border-grey-200 px-3 py-2"
+                  value={values.industry}
+                  onChange={setField("industry")}
                 />
               </div>
             </>
