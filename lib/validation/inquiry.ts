@@ -34,8 +34,9 @@
  * cannot ride past the caps in a shape the length check cannot measure.
  * The only non-string fields allowed are the quote builder's machine
  * fields, and they are typed per key, never skipped by name: the counters
- * must be numbers, the flag a boolean, and the requirement blocks an
- * array whose entries are measured by their serialized length. Their
+ * must be non-negative integers, the flag a boolean, and the requirement
+ * blocks an array whose entries are measured by their serialized
+ * length. Their
  * sizes count toward the same absolute ceiling, so no key name is a
  * route around the caps. An absent (null/undefined) value counts as an
  * empty field, as it does today.
@@ -152,10 +153,10 @@ function serializedLength(value: unknown): number {
 }
 
 /** The per-key type contract for the quote builder's machine fields. A
- *  counter must arrive as a finite number, the flag as a boolean, and the
- *  requirement blocks as an array whose entries are the builder's blocks
- *  (objects of capped strings; a bare string entry is measured the same
- *  way). Each block is measured by its serialized length and held to the
+ *  counter must arrive as a non-negative integer, the flag as a boolean,
+ *  and the requirement blocks as an array whose entries are the builder's
+ *  blocks (objects of capped strings; a bare string entry is measured the
+ *  same way). Each block is measured by its serialized length and held to the
  *  composed-field ceiling on its own; the caller sums the sizes of all
  *  four fields against the same ceiling, so the fields are bounded
  *  together as well as one by one. Any other shape is rejected - a
@@ -164,7 +165,9 @@ function machineFieldSize(key: string, value: unknown): MachineFieldSize {
   switch (key) {
     case "requirementCount":
     case "attachmentSizeKb":
-      return typeof value === "number" && Number.isFinite(value)
+      return typeof value === "number" &&
+        Number.isInteger(value) &&
+        value >= 0
         ? { ok: true, size: String(value).length }
         : { ok: false, error: FIELD_READ_ERROR };
     case "acceptsZeroCatalogProducts":
