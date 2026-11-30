@@ -68,6 +68,12 @@ export function Footer() {
                 >
                   {companyContact.email}
                 </a>
+                <a
+                  href={`mailto:${companyContact.salesEmail}`}
+                  className={`flex min-h-11 items-center font-semibold text-white hover:underline ${VA_FOCUS_ON_BAND}`}
+                >
+                  {companyContact.salesEmail}
+                </a>
               </span>
             </address>
           </div>

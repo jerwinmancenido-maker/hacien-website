@@ -242,6 +242,7 @@ export const insightAuthor = "HACIEN Team";
 export const companyContact = {
   legalName: "HACIEN Information Technology Solutions",
   email: "info@haciensolutions.com",
+  salesEmail: "sales@haciensolutions.com",
   contactInstruction:
     "Use the chat so HACIEN can route the inquiry to the right team.",
   addressLabel: "Office address",
