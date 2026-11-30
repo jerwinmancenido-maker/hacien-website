@@ -263,6 +263,77 @@ describe("validateInquiryPayload", () => {
     expect(validateInquiryPayload(payload).ok).toBe(false);
   });
 
+  // Counter hardening (CTO note, 2026-11-28): requirementCount and
+  // attachmentSizeKb are counts and sizes, so the per-key contract accepts
+  // only non-negative integers - a negative or fractional number is as
+  // unreadable as the wrong type. (A numeric string stays rejected too;
+  // that case is pinned by the two string tests directly above.)
+  it("accepts zero and a positive integer in the requirementCount machine field", () => {
+    const zero = quotePayload();
+    zero.requirementCount = 0;
+    expect(validateInquiryPayload(zero)).toEqual({ ok: true });
+    const positive = quotePayload();
+    positive.requirementCount = 3;
+    expect(validateInquiryPayload(positive)).toEqual({ ok: true });
+  });
+
+  it("accepts zero and a positive integer in the attachmentSizeKb machine field", () => {
+    const zero = quotePayload();
+    zero.attachmentSizeKb = 0;
+    expect(validateInquiryPayload(zero)).toEqual({ ok: true });
+    const positive = quotePayload();
+    positive.attachmentSizeKb = 245;
+    expect(validateInquiryPayload(positive)).toEqual({ ok: true });
+  });
+
+  it("rejects a negative integer in the requirementCount machine field", () => {
+    const payload = quotePayload();
+    payload.requirementCount = -1;
+    expect(validateInquiryPayload(payload).ok).toBe(false);
+  });
+
+  it("rejects a negative integer in the attachmentSizeKb machine field", () => {
+    const payload = quotePayload();
+    payload.attachmentSizeKb = -1;
+    expect(validateInquiryPayload(payload).ok).toBe(false);
+  });
+
+  it("rejects a non-integer number in the requirementCount machine field", () => {
+    const payload = quotePayload();
+    payload.requirementCount = 1.5;
+    expect(validateInquiryPayload(payload).ok).toBe(false);
+  });
+
+  it("rejects a non-integer number in the attachmentSizeKb machine field", () => {
+    const payload = quotePayload();
+    payload.attachmentSizeKb = 1.5;
+    expect(validateInquiryPayload(payload).ok).toBe(false);
+  });
+
+  it("rejects an object in the requirementCount machine field", () => {
+    const payload = quotePayload();
+    payload.requirementCount = { count: 1 };
+    expect(validateInquiryPayload(payload).ok).toBe(false);
+  });
+
+  it("rejects an object in the attachmentSizeKb machine field", () => {
+    const payload = quotePayload();
+    payload.attachmentSizeKb = { sizeKb: 245 };
+    expect(validateInquiryPayload(payload).ok).toBe(false);
+  });
+
+  it("rejects an array in the requirementCount machine field", () => {
+    const payload = quotePayload();
+    payload.requirementCount = [1];
+    expect(validateInquiryPayload(payload).ok).toBe(false);
+  });
+
+  it("rejects an array in the attachmentSizeKb machine field", () => {
+    const payload = quotePayload();
+    payload.attachmentSizeKb = [245];
+    expect(validateInquiryPayload(payload).ok).toBe(false);
+  });
+
   it("rejects a string in the acceptsZeroCatalogProducts machine field", () => {
     const payload = quotePayload();
     payload.acceptsZeroCatalogProducts = "true";
