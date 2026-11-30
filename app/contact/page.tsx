@@ -162,6 +162,9 @@ export default function ContactPage() {
                     <a href={`mailto:${companyContact.email}`} className="font-medium text-[#2563EB] hover:underline">
                       {companyContact.email}
                     </a>
+                    <a href={`mailto:${companyContact.salesEmail}`} className="block font-medium text-[#2563EB] hover:underline">
+                      {companyContact.salesEmail}
+                    </a>
                   </p>
                   <p className="mt-2">
                     Prefer a call? Write &quot;Please call me back&quot; and your number in the chat, and HACIEN will call you.

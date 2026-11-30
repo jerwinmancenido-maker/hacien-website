@@ -52,12 +52,17 @@ describe("W03: Facts and Industries Conformance", () => {
 
   it("features info@haciensolutions.com on /contact, footer, and forms", () => {
     expect(companyContact.email).toBe("info@haciensolutions.com");
+    // Jerwin's ruling A (2026-11-30): sales@ is shown alongside info@ on
+    // /contact and in the footer; every other surface keeps info@ only.
+    expect(companyContact.salesEmail).toBe("sales@haciensolutions.com");
 
     const contactPage = readFileSync(path.join(process.cwd(), "app/contact/page.tsx"), "utf8");
     expect(contactPage).toContain("companyContact.email");
+    expect(contactPage).toContain("companyContact.salesEmail");
 
     const footer = readFileSync(path.join(process.cwd(), "components/Footer.tsx"), "utf8");
     expect(footer).toContain("companyContact.email");
+    expect(footer).toContain("companyContact.salesEmail");
 
     const confirmation = readFileSync(path.join(process.cwd(), "lib/email/inquiry-confirmation.ts"), "utf8");
     expect(confirmation).toContain("companyContact.email");
