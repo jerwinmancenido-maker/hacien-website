@@ -2,6 +2,18 @@
 
 One entry per live deploy, newest first. Every deploy ships under a version with a note (Jerwin's rule, 2026-12-01).
 
+## v9.2 — 2026-12-02
+- PR: #118 "fix: bump cross-spawn to 7.1.2 in lockfile (GHSA-ghv9-86vm-4v8m)" (PR head affba4646eaf789b63b5d0cb4730f7181bf03025; squash-merged as 857b1f505cd0bf029b6a1a9dfb9f8d48bd1ddfb6)
+- Head (main): 857b1f505cd0bf029b6a1a9dfb9f8d48bd1ddfb6
+- Deployed: 2026-12-02 13:01 PHT (Hostinger deployment 01a2351e-c75f-7386-ad43-7f7f5d35f532; manual hPanel Git deploy — auto-deployment is OFF)
+- Added: none
+- Changed: none
+- Fixed: cross-spawn 7.0.6 → 7.1.2 in package-lock.json (GHSA-ghv9-86vm-4v8m, Windows batch-file command injection; dev-only dependency — production audit 0 vulnerabilities before and after)
+- Removed: none
+- Review Board: run 114 — DELTA-COMPLETE, panel 9.6
+- Tag: v9.2 (on the merge commit 857b1f505cd0bf029b6a1a9dfb9f8d48bd1ddfb6)
+- Rollback target: v9.1 (584409715c0c9ab212c3b1bb51b418fa05bde981)
+
 ## v9.1 — 2026-12-01
 - PR: #116 "Add sales@ alongside info@ on /contact and footer"
 - Head (main): 584409715c0c9ab212c3b1bb51b418fa05bde981
