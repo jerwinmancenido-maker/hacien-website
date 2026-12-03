@@ -2,6 +2,18 @@
 
 One entry per live deploy, newest first. Every deploy ships under a version with a note (Jerwin's rule, 2026-12-01).
 
+## v9.3 — 2026-12-03
+- PR: #120 "fix: bump minimatch to 11.0.8 in lockfile (GHSA-cf2h-pxjq-68xw)" (PR head 20eae45bdce18e461dd6f7da89eebf28821c82c0; merged as 9d790b4e85dec235e82103ecf76edbe05b1b30a9)
+- Head (main): 9d790b4e85dec235e82103ecf76edbe05b1b30a9
+- Deployed: commit first became the Current deployment on 2026-12-02 14:02 PHT (per hPanel's record); confirmed redeploy on Jerwin's go on 2026-12-03 — Hostinger deployment 01a23c81-37c1-730c-931b-e6e82e8ad473, started 23:23:51 PHT, completed 23:25 PHT, Completed + Current, build log clean (manual hPanel Git deploy — auto-deployment is OFF)
+- Added: none
+- Changed: none
+- Fixed: minimatch 11.0.5 → 11.0.8 in package-lock.json (GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75; dev-only dependency — the deploy's build log shows the live-installed tree down to 3 high, the parked prisma → @prisma/config → effect chain only, so the minimatch advisories are cleared live; production audit 0 vulnerabilities before and after). Site code unchanged.
+- Removed: none
+- Review Board: run 114 — finding dep-minimatch-11.0.5 (board id 1569) closed FIXED
+- Tag: v9.3 (on the merge commit 9d790b4e85dec235e82103ecf76edbe05b1b30a9)
+- Rollback target: v9.2 (857b1f505cd0bf029b6a1a9dfb9f8d48bd1ddfb6)
+
 ## v9.2 — 2026-12-02
 - PR: #118 "fix: bump cross-spawn to 7.1.2 in lockfile (GHSA-ghv9-86vm-4v8m)" (PR head affba4646eaf789b63b5d0cb4730f7181bf03025; squash-merged as 857b1f505cd0bf029b6a1a9dfb9f8d48bd1ddfb6)
 - Head (main): 857b1f505cd0bf029b6a1a9dfb9f8d48bd1ddfb6
