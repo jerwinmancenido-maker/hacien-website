@@ -28,6 +28,7 @@ import {
   isSameSiteHost,
 } from "@/lib/ai/company-lookup";
 import { getClientIp } from "@/lib/security/client-ip";
+import { IpAddress } from "@/lib/security/ip-address";
 import { redis } from "@/lib/redis/upstash";
 
 export type CompanyLookupResult =
@@ -74,31 +75,12 @@ async function ipAllowed(ip: string): Promise<boolean> {
 const cache = new Map<string, { result: CompanyLookupResult; at: number }>();
 
 function isPrivateAddress(address: string): boolean {
-  if (address.includes(":")) {
-    const lower = address.toLowerCase();
-    return (
-      lower === "::1" ||
-      lower === "::" ||
-      lower.startsWith("fe8") ||
-      lower.startsWith("fe9") ||
-      lower.startsWith("fea") ||
-      lower.startsWith("feb") ||
-      lower.startsWith("fc") ||
-      lower.startsWith("fd")
-    );
-  }
-  const parts = address.split(".").map(Number);
-  if (parts.length !== 4 || parts.some((part) => Number.isNaN(part))) return true;
-  const [a, b] = parts;
-  return (
-    a === 0 ||
-    a === 10 ||
-    a === 127 ||
-    (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 168) ||
-    (a === 169 && b === 254) ||
-    a >= 224
-  );
+  // Classification lives in the IpAddress value object, which parses
+  // the address and unwraps IPv4-mapped and IPv4-compatible spellings
+  // before consulting the private table. Fail closed: anything that
+  // does not parse as an IP literal is treated as private, matching
+  // this guard's longstanding handling of malformed IPv4 input.
+  return IpAddress.parse(address)?.isPrivate() ?? true;
 }
 
 async function hostIsPublic(host: string): Promise<boolean> {
