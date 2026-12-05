@@ -33,24 +33,92 @@ type EnvReader = Record<string, string | undefined>;
  */
 const rateLimitMap = new Map<string, TrackLookupRateLimitEntry>();
 
-function evictOldest(map: Map<string, TrackLookupRateLimitEntry>, cap: number) {
-  while (map.size > cap) {
-    let oldestKey: string | null = null;
-    let oldestTouched = Number.POSITIVE_INFINITY;
-    for (const [key, entry] of map) {
-      if (entry.touchedAt < oldestTouched) {
-        oldestTouched = entry.touchedAt;
-        oldestKey = key;
+/**
+ * Fixed-window per-key limiter. The entry map and the eviction rule live
+ * together in this object: the map is private, and eviction removes ONLY
+ * entries whose window has expired. When the map is at cap and no entry has
+ * expired, a brand-new key is refused (fail closed) — a live entry is never
+ * evicted early, so an exhausted allowance cannot be reset by flooding the
+ * map with fresh keys (finding #1672).
+ */
+class TrackLookupRateLimiter {
+  private readonly store: Map<string, TrackLookupRateLimitEntry>;
+  private readonly max: number;
+  private readonly windowMs: number;
+  private readonly maxEntries: number;
+
+  constructor(
+    config: { max: number; windowMs: number; maxEntries: number },
+    store: Map<string, TrackLookupRateLimitEntry> = new Map(),
+  ) {
+    this.store = store;
+    this.max = config.max;
+    this.windowMs = config.windowMs;
+    this.maxEntries = config.maxEntries;
+  }
+
+  get size(): number {
+    return this.store.size;
+  }
+
+  consume(ip: string, now: number): { allowed: boolean } {
+    const key = ip || "unknown";
+    const existing = this.store.get(key);
+
+    if (existing && now <= existing.resetAt) {
+      existing.touchedAt = now;
+      if (existing.count >= this.max) {
+        this.store.set(key, existing);
+        return { allowed: false };
+      }
+      existing.count += 1;
+      this.store.set(key, existing);
+      return { allowed: true };
+    }
+
+    // Fresh entry: a brand-new key, or the same key after its window
+    // expired (replacing an expired entry never grows the map).
+    if (!existing) {
+      if (this.store.size >= this.maxEntries) {
+        this.evictExpired(now);
+      }
+      if (this.store.size >= this.maxEntries) {
+        // Fail closed: never evict a live entry to admit a new key.
+        return { allowed: false };
       }
     }
-    if (!oldestKey) break;
-    map.delete(oldestKey);
+
+    this.store.set(key, {
+      count: 1,
+      resetAt: now + this.windowMs,
+      touchedAt: now,
+    });
+    return { allowed: true };
+  }
+
+  /** Eviction removes only entries whose fixed window has expired. */
+  private evictExpired(now: number) {
+    for (const [key, entry] of this.store) {
+      if (now > entry.resetAt) {
+        this.store.delete(key);
+      }
+    }
   }
 }
 
+const defaultTrackLookupRateLimiter = new TrackLookupRateLimiter(
+  {
+    max: TRACK_LOOKUP_MAX,
+    windowMs: TRACK_LOOKUP_WINDOW_MS,
+    maxEntries: TRACK_LOOKUP_MAP_CAP,
+  },
+  rateLimitMap,
+);
+
 /**
  * Fixed-window per-IP limiter. Over-limit returns false.
- * Map is capped; oldest touched entries are evicted.
+ * Map is capped; only expired entries are evicted, and a brand-new key is
+ * refused when the map is full of live entries.
  * Optional store/clock/limits are for tests; production uses module defaults.
  */
 export function consumeTrackLookupRateLimit(
@@ -58,55 +126,43 @@ export function consumeTrackLookupRateLimit(
   options: TrackLookupRateLimitOptions = {},
 ): { allowed: boolean } {
   const now = options.now ?? Date.now();
-  const store = options.store ?? rateLimitMap;
-  const max = options.max ?? TRACK_LOOKUP_MAX;
-  const windowMs = options.windowMs ?? TRACK_LOOKUP_WINDOW_MS;
-  const maxEntries = options.maxEntries ?? TRACK_LOOKUP_MAP_CAP;
-  const key = ip || "unknown";
-  const existing = store.get(key);
-
-  if (!existing || now > existing.resetAt) {
-    store.set(key, {
-      count: 1,
-      resetAt: now + windowMs,
-      touchedAt: now,
-    });
-    evictOldest(store, maxEntries);
-    return { allowed: true };
+  const usesDefaults =
+    !options.store &&
+    options.max === undefined &&
+    options.windowMs === undefined &&
+    options.maxEntries === undefined;
+  if (usesDefaults) {
+    return defaultTrackLookupRateLimiter.consume(ip, now);
   }
-
-  existing.touchedAt = now;
-  if (existing.count >= max) {
-    store.set(key, existing);
-    return { allowed: false };
-  }
-
-  existing.count += 1;
-  store.set(key, existing);
-  evictOldest(store, maxEntries);
-  return { allowed: true };
+  const limiter = new TrackLookupRateLimiter(
+    {
+      max: options.max ?? TRACK_LOOKUP_MAX,
+      windowMs: options.windowMs ?? TRACK_LOOKUP_WINDOW_MS,
+      maxEntries: options.maxEntries ?? TRACK_LOOKUP_MAP_CAP,
+    },
+    options.store ?? rateLimitMap,
+  );
+  return limiter.consume(ip, now);
 }
 
-/** Test helper: isolated store that delegates to production consumeTrackLookupRateLimit. */
+/** Test helper: isolated limiter with its own private store. */
 export function createTrackLookupRateLimiterForTests(options?: {
   max?: number;
   windowMs?: number;
   maxEntries?: number;
 }) {
-  const store = new Map<string, TrackLookupRateLimitEntry>();
+  const limiter = new TrackLookupRateLimiter({
+    max: options?.max ?? TRACK_LOOKUP_MAX,
+    windowMs: options?.windowMs ?? TRACK_LOOKUP_WINDOW_MS,
+    maxEntries: options?.maxEntries ?? TRACK_LOOKUP_MAP_CAP,
+  });
 
   return {
     consume(ip: string, now = Date.now()): { allowed: boolean } {
-      return consumeTrackLookupRateLimit(ip, {
-        now,
-        store,
-        max: options?.max,
-        windowMs: options?.windowMs,
-        maxEntries: options?.maxEntries,
-      });
+      return limiter.consume(ip, now);
     },
     get size() {
-      return store.size;
+      return limiter.size;
     },
   };
 }

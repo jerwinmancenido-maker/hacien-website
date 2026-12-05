@@ -36,13 +36,16 @@ describe("track lookup rate limit (b)", () => {
     expect(limiter.consume("198.51.100.2", start + 1_001).allowed).toBe(true);
   });
 
-  it("evicts oldest entries when the map is capped", () => {
+  it("refuses a new key at cap instead of evicting a live entry", () => {
     const limiter = createTrackLookupRateLimiterForTests({ max: 1, windowMs: 60_000, maxEntries: 2 });
     expect(limiter.consume("10.0.0.1", 100).allowed).toBe(true);
     expect(limiter.consume("10.0.0.2", 200).allowed).toBe(true);
     expect(limiter.size).toBe(2);
-    expect(limiter.consume("10.0.0.3", 300).allowed).toBe(true);
+    // At cap with both entries live: the new key fails closed, nothing evicted.
+    expect(limiter.consume("10.0.0.3", 300).allowed).toBe(false);
     expect(limiter.size).toBe(2);
+    // The first key's entry survived: still at its limit (max 1).
+    expect(limiter.consume("10.0.0.1", 400).allowed).toBe(false);
   });
 
   it("puts spoofed leftmost XFF into the same rate-limit bucket as the trusted hop", () => {
