@@ -2,6 +2,19 @@
 
 One entry per live deploy, newest first. Every deploy ships under a version with a note (Jerwin's rule, 2026-12-01).
 
+## v9.5 — 2026-12-06
+- PRs: #126 "fix(chat): CHATFIX-002 — need-field itemisation, no-re-ask, replace-once + fallback wording" (PR head 87df81aa19c32ed8d74ee8949e4ef2d674e2af49; squash-merged as dfee805819169035104a29222b1ab42741d90db2)
+- Head (main): dfee805819169035104a29222b1ab42741d90db2
+- Deployed: 2026-12-06 — Hostinger deployment 01a24add-3041-7087-9410-5ebff3adc78f, started 18:18:59 PHT, completed 18:21 PHT, Completed + Current (manual hPanel Git deploy on Jerwin's go — auto-deployment confirmed OFF before redeploying)
+- Added: none
+- Changed: the AI chat's unavailable-fallback message (components/AiChat.tsx) — now "Chat is briefly unavailable — please email sales@haciensolutions.com and we will reply within 1 business day."
+- Fixed: CHATFIX-002 — how the AI chat maintains the visitor's item list (the need field): every named item is kept as its own line with its quantity and key specs (no folding several items into one group clause, no silent drops); before the summary, the assistant checks the visitor's messages against the list line by line, and a genuinely unclear item is asked about in one short question first with the summary held back; a quantity or detail already given is never asked again; when the visitor changes a value, the list is rewritten so the new value appears exactly once and the old value is gone. Also: the review card can no longer open on the same turn the assistant asks a clarifying question — runTurn's readiness now carries the same replyAsksVisitor conjunct the parse layer already applied (app/actions/ai-chat.ts). Prompt rules in lib/ai/knowledge.ts; regression walks pinned in tests/web/ai-chat.spec.ts + tests/web/ai-chat-eval.spec.ts (PR diff: 5 files, +220/−3)
+- Removed: none
+- Release gate: full gate at the exact shipping head (lint 0 · tsc 0 · build 0 · tests 669/669, 66 files); the tree at the shipping head is identical to PR head 87df81aa; live smoke PASS (/, /brands, /products, /contact, /track, /c/2611001 all render; footer sales@ present; BIR RSN line exact); live chat walk PASS on conversation behaviour (two items handled separately, no re-ask, quantities kept — the review card shows the need field as one paragraph with items separated by "; ", the field's stored format; display nuance only, not a send failure)
+- Known issue (not part of this release): the chat send path is still down (submissions fail — the lead chain's API address no longer resolves); the repair is connect-direct, the website repointed at the ERP's own API, in build on the ERP lane
+- Tag: v9.5 (on the merge commit dfee805819169035104a29222b1ab42741d90db2)
+- Rollback target: v9.4 (92af72541e6944a5af5ca8164a97d7f082d12077)
+
 ## v9.4 — 2026-12-06
 - PRs: #122 "fix(deps): bump minimatch 11.0.8 to 11.0.10 (GHSA-3924-r96c-gp9w)" (PR head 3225cbd02435cdb17523f02f3ef7243a72874fb9; squash-merged as 136791e94c937daace857a45595155c1290790b5) · #123 "fix(security): classify IPv4-mapped/compatible IPv6 and CGNAT as private in SSRF guard (#1671)" (PR head cd208bc892ecdedbd2b59e5300eda6848a35291c; squash-merged as 194401ed4314a35013b90f759acbd9ee945a94fd) · #124 "fix(security): track limiter evicts only expired entries, fails closed at cap (#1672)" (PR head 0a8769976e4eea0997310a6b5c8c66aa6db257e1; squash-merged as 92af72541e6944a5af5ca8164a97d7f082d12077)
 - Head (main): 92af72541e6944a5af5ca8164a97d7f082d12077
