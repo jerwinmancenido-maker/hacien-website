@@ -11,6 +11,42 @@ export type ProductCategory = {
   seoDescription: string;
 };
 
+/** The two store shelves (Online Store Phase 0, Decision A). */
+export type StoreShelf = "products" | "subscriptions";
+
+/** How a store entry's price may be shown (Decision A / Decision D). */
+export type PriceState = "firm" | "indicative" | "on-quotation";
+
+/**
+ * A store entry's staff-set status (rev 4 §3). `hidden` removes the entry
+ * from every store surface; `quote-only` keeps its price treatment but
+ * never an enquiry-list button; `orderable` applies the priceState rules
+ * in full. Decision D's precedence rule (most restrictive wins) lives in
+ * the selectors in `lib/store/`.
+ */
+export type StoreAvailability = "orderable" | "quote-only" | "hidden";
+
+/** Shelf-2 billing shape: fixed-price plans vs consumption-billed services. */
+export type BillingShape = "fixed" | "consumption";
+
+/**
+ * One catalogue entry. Two families share this type:
+ *
+ * - Legacy entries (no `shelf`): the marketing catalogue the site has
+ *   always carried. They render on the legacy surfaces only, and the
+ *   exported `products` view below contains exactly these.
+ * - Store entries (carry a `shelf`): SKU-level store data (Decision A).
+ *   `priceState` and a store-valued `availability` are required with a
+ *   `shelf` — see `StoreProduct`. Store entries never render on legacy
+ *   surfaces; the store is their only browsing surface.
+ *
+ * `availability` carries both families' values: the legacy display literal
+ * "For quotation" and, for store entries, a `StoreAvailability` status.
+ *
+ * `purchaseMode` is NOT repurposed for the store: it keeps serving the
+ * legacy surfaces, and store code keys off `priceState` only. Do not
+ * "unify" the two casually — they answer different questions.
+ */
 export type Product = {
   id: string;
   slug: string;
@@ -25,7 +61,7 @@ export type Product = {
   }[];
   procurementNotes: string;
   unit: string;
-  availability: "For quotation";
+  availability: "For quotation" | StoreAvailability;
   featured?: boolean;
   sku?: string;
   erpPublicationId?: string;
@@ -38,6 +74,32 @@ export type Product = {
   fulfillmentType: "manual" | "digital" | "license" | "shipment" | "service";
   inventoryPolicy: "not_tracked" | "track_stock" | "preorder" | "rfq_required";
   image?: string;
+  /** Store fields (Decision A) — present only on store entries. */
+  shelf?: StoreShelf;
+  priceState?: PriceState;
+  /** Shelf-2 display extras. */
+  publisher?: string;
+  termOptions?: string[];
+  seats?: { min: number; max?: number; step: number };
+  billingShape?: BillingShape;
+  renewalBehaviour?: string;
+  /**
+   * Where this SKU's model/specs came from, for the priced-catalogue audit.
+   * Neutral codes only (e.g. "supplier list A", "publisher material") — the
+   * code key is held off-repo; no supplier or distributor name ever appears
+   * in this file.
+   */
+  specSource?: string;
+};
+
+/**
+ * A complete store entry: a `shelf` plus the companions Decision A requires
+ * with it. The selectors in `lib/store/` narrow to this type.
+ */
+export type StoreProduct = Product & {
+  shelf: StoreShelf;
+  priceState: PriceState;
+  availability: StoreAvailability;
 };
 
 type RawProduct = Omit<
@@ -500,7 +562,25 @@ const rawProducts: RawProduct[] = [
   },
 ];
 
-export const products: Product[] = rawProducts.map(normalizeProduct);
+/** The full catalogue: legacy entries and store entries together.
+ *  Store selectors (`lib/store/`) read this; legacy surfaces read
+ *  `products` below. */
+export const catalogueProducts: Product[] = rawProducts.map(normalizeProduct);
+
+/** A legacy catalogue entry: no `shelf`, so it belongs to the legacy
+ *  surfaces only (Decision A). */
+export function isLegacyCatalogueEntry(product: Product): boolean {
+  return product.shelf === undefined;
+}
+
+/**
+ * The legacy view of the catalogue — exactly the entries the legacy
+ * surfaces have always carried. Store entries are excluded here, at the
+ * data layer, so no legacy reader (product pages, sitemap, search index,
+ * chat catalogue, AI knowledge, title inventory) can ever surface a store
+ * SKU. Pinned by the Slice 0 census tests.
+ */
+export const products: Product[] = catalogueProducts.filter(isLegacyCatalogueEntry);
 
 export function getCategory(slug: string) {
   return categories.find((category) => category.slug === slug);
