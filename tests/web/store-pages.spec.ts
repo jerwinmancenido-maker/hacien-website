@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import { EnquiryListProvider } from "@/components/EnquiryListProvider";
 import { SpecRenderer } from "@/components/SpecRenderer";
 import sitemap from "@/app/sitemap";
 import { metadata as storeIndexMetadata } from "@/app/store/page";
@@ -130,7 +131,11 @@ const FIXTURES: Product[] = [
 ];
 
 function render(spec: SurfaceSpec): string {
-  return renderToStaticMarkup(createElement(SpecRenderer, { spec }));
+  // The root layout always mounts the enquiry-list provider (PriceBlock
+  // renders the add button from Slice 3); specs render under it too.
+  return renderToStaticMarkup(
+    createElement(EnquiryListProvider, null, createElement(SpecRenderer, { spec })),
+  );
 }
 
 describe("store specs (Slice 1)", () => {
@@ -186,6 +191,11 @@ describe("store pages with fixture entries", () => {
     expect(html).toContain("₱1,250.00");
     expect(html).toContain("Fixture Publisher");
     expect(html).toContain("Terms available: Monthly, Annual");
+    // Slice 3 button dimension (Decision D via PriceBlock): exactly the
+    // addable entries carry the button — the firm laptop and the fixed
+    // plan. Indicative, on-quotation, consumption, and quote-only cards
+    // carry none.
+    expect(html.match(/Add to enquiry list/g)).toHaveLength(2);
   });
 
   it("hidden and legacy entries appear on no store surface", () => {
@@ -204,6 +214,9 @@ describe("store pages with fixture entries", () => {
     const subscriptionsHtml = render(buildShelfListingSpec("subscriptions", FIXTURES));
     expect(subscriptionsHtml).toContain("Fixture Office Plan");
     expect(subscriptionsHtml).not.toContain("Fixture Firm Laptop");
+    // Each shelf's listing carries its own addable entry's button.
+    expect(productsHtml).toContain("Add to enquiry list");
+    expect(subscriptionsHtml).toContain("Add to enquiry list");
   });
 
   it("cards link to the store template — and every link resolves (Slice 2)", () => {

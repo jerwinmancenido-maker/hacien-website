@@ -19,8 +19,10 @@ const EXPECTED_CATALOG_NAMES = [
   "BrandGrid",
   "BrandTile",
   "CTABand",
+  "CartLine",
   "CategoryGuide",
   "ChatProductCards",
+  "EnquiryCart",
   "EnquiryForm",
   "PageHero",
   "PriceBlock",
@@ -29,6 +31,7 @@ const EXPECTED_CATALOG_NAMES = [
   "ProductGrid",
   "SectionHeading",
   "ShelfSection",
+  "StoreNotice",
   "StoreProductDetail",
   "TermSelector",
   "TrackLookup",
@@ -48,6 +51,11 @@ const validSpec: SurfaceSpec = {
 describe("A2UI catalog registry", () => {
   it("pins protocolVersion at 1.0", () => {
     expect(A2UI_PROTOCOL_VERSION).toBe("1.0");
+  });
+
+  it("the enquiry-list page spec validates against the catalog", async () => {
+    const { buildEnquiryListSpec } = await import("@/lib/store/specs/store");
+    expect(validateSpec(buildEnquiryListSpec("test-key"))).toEqual([]);
   });
 
   it("registers exactly the catalog v1 names", () => {
