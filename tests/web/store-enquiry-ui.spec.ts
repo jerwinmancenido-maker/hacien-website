@@ -171,6 +171,18 @@ function clickAriaLabel(label: string) {
   });
 }
 
+function tabs(): HTMLButtonElement[] {
+  return Array.from(container?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? []);
+}
+
+function pressKey(element: HTMLElement, key: string) {
+  act(() => {
+    element.dispatchEvent(
+      new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+    );
+  });
+}
+
 function setFieldById(id: string, value: string) {
   const el = container?.querySelector(`#${id}`) as HTMLInputElement | null;
   if (!el) throw new Error(`field #${id} is not rendered`);
@@ -349,6 +361,75 @@ describe("EnquiryCart (Slice 3)", () => {
     expect(container?.querySelector("form")).toBeNull();
   });
 
+  it("shelf switcher follows the tab pattern: ids, panel association, roving tabindex", async () => {
+    seedLists({
+      products: [{ slug: "fixture-laptop", quantity: 1 }],
+      subscriptions: [{ slug: "fixture-plan", term: "Annual", seats: 10 }],
+    });
+    mountCart();
+    await settle();
+
+    const [productsTab, subscriptionsTab] = tabs();
+    expect(productsTab.id).toBe("enquiry-tab-products");
+    expect(subscriptionsTab.id).toBe("enquiry-tab-subscriptions");
+    expect(productsTab.getAttribute("aria-controls")).toBe("enquiry-panel");
+    expect(subscriptionsTab.getAttribute("aria-controls")).toBe("enquiry-panel");
+    expect(tabs().map((tab) => tab.tabIndex)).toEqual([0, -1]);
+
+    const panel = container?.querySelector('[role="tabpanel"]');
+    expect(panel?.id).toBe("enquiry-panel");
+    expect(panel?.getAttribute("aria-labelledby")).toBe("enquiry-tab-products");
+
+    clickButton("Subscriptions (1)");
+    expect(tabs().map((tab) => tab.tabIndex)).toEqual([-1, 0]);
+    expect(
+      container?.querySelector('[role="tabpanel"]')?.getAttribute("aria-labelledby"),
+    ).toBe("enquiry-tab-subscriptions");
+  });
+
+  it("shelf switcher: Arrow keys move focus and selection with wrap-around; Home/End jump", async () => {
+    seedLists({
+      products: [{ slug: "fixture-laptop", quantity: 1 }],
+      subscriptions: [{ slug: "fixture-plan", term: "Annual", seats: 10 }],
+    });
+    mountCart();
+    await settle();
+
+    tabs()[0].focus();
+    pressKey(tabs()[0], "ArrowRight");
+    expect(tabs()[1].getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(tabs()[1]);
+    expect(text()).toContain("Fixture Office Plan");
+
+    pressKey(tabs()[1], "ArrowRight");
+    expect(tabs()[0].getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(tabs()[0]);
+
+    pressKey(tabs()[0], "End");
+    expect(tabs()[1].getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(tabs()[1]);
+
+    pressKey(tabs()[1], "Home");
+    expect(tabs()[0].getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(tabs()[0]);
+
+    pressKey(tabs()[0], "ArrowLeft");
+    expect(tabs()[1].getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(tabs()[1]);
+  });
+
+  it("a plan line with neither term nor seats renders no empty detail paragraph", async () => {
+    seedLists({ products: [], subscriptions: [{ slug: "fixture-plan" }] });
+    mountCart();
+    await settle();
+
+    expect(text()).toContain("Fixture Office Plan");
+    const emptyParagraphs = Array.from(container?.querySelectorAll("p") ?? []).filter(
+      (paragraph) => (paragraph.textContent ?? "").trim() === "",
+    );
+    expect(emptyParagraphs).toEqual([]);
+  });
+
   it("stored lines survive a remount (persistence across visits)", async () => {
     seedLists({ products: [{ slug: "fixture-laptop", quantity: 4 }], subscriptions: [] });
     mountCart();
@@ -392,5 +473,36 @@ describe("AddToEnquiryButton (Slice 3)", () => {
       { slug: "fixture-plan", term: "Annual", seats: 15 },
     ]);
     expect(text()).toContain("In your enquiry list — Annual, 15 seats.");
+  });
+
+  it("a card re-add never clobbers seats chosen on the template", async () => {
+    // Template add: the plan under its first term, with 25 seats chosen.
+    mountButton(fixedPlan, { term: "Monthly", seats: 25 });
+    await settle();
+    clickButton("Add to enquiry list");
+    expect(storedLists().subscriptions).toEqual([
+      { slug: "fixture-plan", term: "Monthly", seats: 25 },
+    ]);
+    unmount();
+
+    // Card re-add: the button's caller supplies no term/seats, so the
+    // list layer's no-clobber protection decides — the 25 seats survive.
+    mountButton(fixedPlan);
+    await settle();
+    clickButton("Add to enquiry list");
+    expect(storedLists().subscriptions).toEqual([
+      { slug: "fixture-plan", term: "Monthly", seats: 25 },
+    ]);
+    expect(text()).toContain("25 seats");
+  });
+
+  it("a plain card add lands with the plan's defaults (first term, minimum seats)", async () => {
+    mountButton(fixedPlan);
+    await settle();
+
+    clickButton("Add to enquiry list");
+    expect(storedLists().subscriptions).toEqual([
+      { slug: "fixture-plan", term: "Monthly", seats: 5 },
+    ]);
   });
 });
