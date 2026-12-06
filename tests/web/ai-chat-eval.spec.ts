@@ -10,7 +10,7 @@ import {
   validateAiDocument,
 } from "@/lib/ai/document";
 import type { AiDocumentMedia } from "@/lib/ai/document";
-import { sanitizeIntakeFields } from "@/lib/ai/intake";
+import { parseAiChatTurn, sanitizeIntakeFields } from "@/lib/ai/intake";
 import { buildAiChatSystemPrompt } from "@/lib/ai/knowledge";
 import { isCompletePersonName, normalizeBusinessType, quoteLeadReady } from "@/lib/ai/lead";
 import { matchSiteOfferings } from "@/lib/ai/offerings";
@@ -888,5 +888,195 @@ describe("mocked chat answers", () => {
     expect(payload.procurementType).toBe("Institutional");
     expect(payload.buyerReference).toBe("PR-2026-014");
     expect(String(payload.notes)).not.toMatch(/₱|PHP\s?\d/);
+  });
+});
+
+describe("CHATFIX-002 walks", () => {
+  afterEach(() => {
+    if (ORIGINAL_KEY === undefined) delete process.env.ANTHROPIC_API_KEY;
+    else process.env.ANTHROPIC_API_KEY = ["test", "key"].join("-");
+    vi.unstubAllGlobals();
+  });
+
+  it("Walk A: four named items reach the summary as separate quantified lines; the unclear Wi-Fi item is asked about first", async () => {
+    process.env.ANTHROPIC_API_KEY = ["test", "key"].join("-");
+    const script: Array<{
+      user: string;
+      turn: {
+        reply: string;
+        path: string;
+        fields: Record<string, string>;
+        readyToReview: boolean;
+      };
+      expectReady?: boolean;
+      expectNeedItems?: number;
+    }> = [
+      {
+        user: "We need 15 laptops, 3 switches and 2 routers for our office.",
+        turn: {
+          reply: "Noted \u2014 15 laptops, 3 switches, and 2 routers. What is your first and last name?",
+          path: "quote",
+          fields: { need: "15 laptops; 3 switches; 2 routers" },
+          readyToReview: false,
+        },
+        expectReady: false,
+      },
+      {
+        user: "Juan Dela Cruz, Northwind BPO, juan@northwind.example, 09171234567. Deliver to Pasig City, needed by 20 December 2026. We also need Wi-Fi for the office.",
+        turn: {
+          reply:
+            "Thanks, Juan \u2014 one thing before the summary: how many floors should the Wi-Fi cover, or how many access points do you need?",
+          path: "quote",
+          fields: {
+            name: "Juan Dela Cruz",
+            company: "Northwind BPO",
+            email: "juan@northwind.example",
+            phone: "09171234567",
+            location: "Pasig City",
+            targetDate: "2026-12-20",
+          },
+          readyToReview: false,
+        },
+        // The unclear item is asked about, not guessed into need: after this
+        // turn need still carries only the three quantified items.
+        expectReady: false,
+        expectNeedItems: 3,
+      },
+      {
+        user: "Two floors \u2014 4 access points.",
+        turn: {
+          reply: "A formal quotation will follow from the team. Please check this summary before we send it.",
+          path: "quote",
+          fields: { need: "15 laptops; 3 switches; 2 routers; 4 Wi-Fi access points for two floors" },
+          readyToReview: true,
+        },
+        expectReady: true,
+      },
+    ];
+    let path: string | null = null;
+    let fields: Record<string, string> = {};
+    const history: Array<{ role: "user" | "assistant"; content: string }> = [];
+    for (const step of script) {
+      vi.stubGlobal("fetch", vi.fn(async () => tool(step.turn)));
+      history.push({ role: "user", content: step.user });
+      const result = await sendAiChatMessage({ messages: history, path, fields });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      if (step.expectReady !== undefined) {
+        expect(result.turn.readyToReview).toBe(step.expectReady);
+      }
+      if (step.expectNeedItems !== undefined) {
+        expect(result.turn.reply.trim().endsWith("?")).toBe(true);
+        expect(result.turn.fields.need.split(";")).toHaveLength(step.expectNeedItems);
+        expect(result.turn.fields.need).not.toContain("Wi-Fi");
+      }
+      path = result.turn.path;
+      fields = result.turn.fields;
+      history.push({ role: "assistant", content: result.turn.reply });
+    }
+    // The summary's need carries all four items as separate quantified lines.
+    const items = fields.need.split(";").map((item) => item.trim());
+    expect(items).toHaveLength(4);
+    expect(items[0]).toContain("15 laptops");
+    expect(items[1]).toContain("3 switches");
+    expect(items[2]).toContain("2 routers");
+    expect(items[3]).toContain("4 Wi-Fi access points");
+    expect(quoteLeadReady(fields)).toBe(true);
+  });
+
+  it("Walk A gate: the parsed turn holds the summary while the reply still asks the Wi-Fi question", () => {
+    // parseAiChatTurn recomputes readiness as intakeReady AND the reply not
+    // asking a question (replyAsksVisitor) \u2014 the ask-before-summary gate
+    // the CHATFIX-002 instruction relies on.
+    const completeFields = {
+      need: "15 laptops; 3 switches; 2 routers",
+      name: "Juan Dela Cruz",
+      company: "Northwind BPO",
+      email: "juan@northwind.example",
+      phone: "09171234567",
+      location: "Pasig City",
+      targetDate: "2026-12-20",
+    };
+    const asking = parseAiChatTurn({
+      reply:
+        "Thanks, Juan \u2014 one thing before the summary: how many floors should the Wi-Fi cover, or how many access points do you need?",
+      path: "quote",
+      fields: completeFields,
+      readyToReview: true,
+    });
+    expect(asking).not.toBeNull();
+    expect(asking?.readyToReview).toBe(false);
+    const answered = parseAiChatTurn({
+      reply: "A formal quotation will follow from the team. Please check this summary before we send it.",
+      path: "quote",
+      fields: { ...completeFields, need: "15 laptops; 3 switches; 2 routers; 4 Wi-Fi access points for two floors" },
+      readyToReview: true,
+    });
+    expect(answered).not.toBeNull();
+    expect(answered?.readyToReview).toBe(true);
+  });
+
+  it("Walk B: a corrected quantity replaces the old one exactly once, and the quantity is never re-asked", async () => {
+    process.env.ANTHROPIC_API_KEY = ["test", "key"].join("-");
+    const script = [
+      {
+        user: "We need 15 laptops for our office.",
+        turn: {
+          reply: "Noted \u2014 15 laptops. What is your first and last name?",
+          path: "quote",
+          fields: { need: "15 laptops" },
+          readyToReview: false,
+        },
+      },
+      {
+        user: "Maria Santos, Northwind BPO, maria.santos@northwind.example, 09171234567. Deliver to Pasig City, needed by 15 December 2026.",
+        turn: {
+          reply: "Noted, Maria. A formal quotation will follow from the team \u2014 please check this summary before we send it.",
+          path: "quote",
+          fields: {
+            name: "Maria Santos",
+            company: "Northwind BPO",
+            email: "maria.santos@northwind.example",
+            phone: "09171234567",
+            location: "Pasig City",
+            targetDate: "2026-12-15",
+          },
+          readyToReview: true,
+        },
+      },
+      {
+        user: "Make it 20 laptops instead.",
+        turn: {
+          reply: "Updated \u2014 20 laptops. Please check the updated summary before we send it.",
+          path: "quote",
+          fields: { need: "20 laptops" },
+          readyToReview: true,
+        },
+      },
+    ];
+    let path: string | null = null;
+    let fields: Record<string, string> = {};
+    const history: Array<{ role: "user" | "assistant"; content: string }> = [];
+    const replies: string[] = [];
+    for (const step of script) {
+      vi.stubGlobal("fetch", vi.fn(async () => tool(step.turn)));
+      history.push({ role: "user", content: step.user });
+      const result = await sendAiChatMessage({ messages: history, path, fields });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      replies.push(result.turn.reply);
+      path = result.turn.path;
+      fields = result.turn.fields;
+      history.push({ role: "assistant", content: result.turn.reply });
+    }
+    // The corrected need replaced the old one server-side: 20 appears once,
+    // the stale 15 is gone, and the summary is still ready to open.
+    expect(fields.need).toBe("20 laptops");
+    expect(fields.need).not.toContain("15");
+    expect(quoteLeadReady(fields)).toBe(true);
+    // No turn re-asked the laptop quantity the visitor had already given.
+    for (const reply of replies) {
+      expect(reply.toLowerCase()).not.toContain("how many laptops");
+    }
   });
 });

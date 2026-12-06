@@ -122,7 +122,7 @@ const AGREEMENT_POLICY_VERSIONS = "terms:v2.2, privacy:v2.8";
 
 
 const UNAVAILABLE_TEXT =
-  "The AI assistant isn't available right now — sorry about that. Email us at sales@haciensolutions.com and we'll take your request from there. We reply within 1 business day.";
+  "Chat is briefly unavailable — please email sales@haciensolutions.com and we will reply within 1 business day.";
 
 /** Staged progress for work the chat does between messages — the
  *  same honest staging as the guided chat's processing view: the

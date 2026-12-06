@@ -35,6 +35,7 @@ import {
   isAiChatPath,
   isUsableIntakeValue,
   parseAiChatTurn,
+  replyAsksVisitor,
   sanitizeIntakeFields,
   type AiChatPath,
   type AiChatTurn,
@@ -474,7 +475,7 @@ async function runTurn(
       reply: presented.reply,
       path: pathOut,
       fields: fieldsOut,
-      readyToReview: pathOut ? intakeReady(pathOut, fieldsOut) : false,
+      readyToReview: pathOut ? intakeReady(pathOut, fieldsOut) && !replyAsksVisitor(presented.reply) : false,
       cards: presented.cards,
       productRefs: [],
       // A guard-replaced reply takes its hint down with it.
