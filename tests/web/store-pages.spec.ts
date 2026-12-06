@@ -12,6 +12,7 @@ import { metadata as storeIndexMetadata } from "@/app/store/page";
 import { metadata as storeProductsMetadata } from "@/app/store/products/page";
 import { metadata as storeSubscriptionsMetadata } from "@/app/store/subscriptions/page";
 import { products as legacyProducts, type Product } from "@/data/products";
+import { getVisibleStoreProductBySlug } from "@/lib/store/catalogue";
 import { validateSpec, type SurfaceSpec } from "@/lib/store/spec";
 import { buildShelfListingSpec, buildStoreIndexSpec } from "@/lib/store/specs/store";
 
@@ -19,9 +20,11 @@ import { buildShelfListingSpec, buildStoreIndexSpec } from "@/lib/store/specs/st
  * Store Slice 1 pins (build plan §4 Slice 1, §6): the /store index and
  * the two shelf listings are spec-described, render only visible store
  * entries of the right shelf, render the Decision D price treatments,
- * keep cards UNLINKED until Slice 2 (amendment P1-8), carry `noindex`
- * and stay out of the sitemap until the Slice 4 launch (amendment G4),
- * and add no trackers or instrumentation (amendment G21).
+ * carry `noindex` and stay out of the sitemap until the Slice 4 launch
+ * (amendment G4), and add no trackers or instrumentation (amendment
+ * G21). Cards rendered UNLINKED through Slice 1 (amendment P1-8); from
+ * Slice 2 they link to the store product template — the linked contract
+ * is pinned below.
  */
 
 function makeProduct(overrides: Partial<Product> = {}): Product {
@@ -81,7 +84,7 @@ const onQuotationProduct = makeStoreProduct({
 });
 const quoteOnlyProduct = makeStoreProduct({
   id: "FIX-QO",
-  slug: "fixture-quote-only-desk",
+  slug: "fixture-quotation-desk",
   name: "Fixture Quote Only Desk",
   availability: "quote-only",
   priceCents: 250000,
@@ -203,12 +206,21 @@ describe("store pages with fixture entries", () => {
     expect(subscriptionsHtml).not.toContain("Fixture Firm Laptop");
   });
 
-  it("cards render UNLINKED — nothing points at a store product URL (P1-8)", () => {
-    for (const fixture of FIXTURES) {
-      expect(html).not.toContain(`/store/${fixture.slug}`);
-      expect(html).not.toContain(`/store/products/${fixture.slug}`);
-      expect(html).not.toContain(`/store/subscriptions/${fixture.slug}`);
+  it("cards link to the store template — and every link resolves (Slice 2)", () => {
+    // P1-8's unlinked posture lifts now that /store/[slug] exists: each
+    // visible entry's card links to its template page, and the link
+    // target resolves through the same selector the route uses — no
+    // card ever points at a route that would 404.
+    const visible = [firmProduct, indicativeProduct, onQuotationProduct, quoteOnlyProduct, consumptionPlan, fixedPlan];
+    for (const fixture of visible) {
+      expect(html).toContain(`href="/store/${fixture.slug}"`);
+      expect(getVisibleStoreProductBySlug(fixture.slug, FIXTURES)).toBeDefined();
     }
+    // Hidden and legacy entries render no card, hence no link.
+    expect(html).not.toContain(`/store/${hiddenProduct.slug}`);
+    expect(html).not.toContain(`/store/${legacyEntry.slug}`);
+    expect(html).not.toContain(`/store/products/${firmProduct.slug}`);
+    expect(html).not.toContain(`/store/subscriptions/${fixedPlan.slug}`);
   });
 
   it("the standing quotation route is present on the cards", () => {

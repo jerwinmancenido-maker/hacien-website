@@ -4,9 +4,14 @@
  * `availability` verbatim (a legacy display literal) and links every card
  * to a legacy product route. This card renders the store treatment —
  * category, name, description, the PriceBlock, and the standing
- * quotation route — and, until Slice 2 ships the store product
- * template, it renders UNLINKED (plan amendment P1-8): the name is
- * plain text and no element points at a `/store/[slug]` URL.
+ * quotation route.
+ *
+ * Linking (Slice 2): the card rendered UNLINKED while no store product
+ * template existed (plan amendment P1-8). Now that `/store/[slug]`
+ * ships in this slice, the image and the name link to the entry's
+ * template page. The card only ever renders for visible store entries
+ * (the selectors feed it), so every link it makes resolves at the
+ * route — the linked contract is pinned in the store page specs.
  */
 
 import Link from "next/link";
@@ -20,17 +25,28 @@ export function StoreProductCard({ product }: { product: StoreProduct }) {
   return (
     <article className="surface lift flex h-full flex-col overflow-hidden rounded-lg">
       {product.image ? (
-        <div className="relative h-44 overflow-hidden bg-grey-100">
+        <Link
+          href={`/store/${product.slug}`}
+          aria-label={product.name}
+          className="relative block h-44 overflow-hidden bg-grey-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
+        >
           {/* eslint-disable-next-line @next/next/no-img-element -- catalogue photo URLs are not in the image optimizer allowlist */}
-          <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
-        </div>
+          <img src={product.image} alt="" className="h-full w-full object-cover" />
+        </Link>
       ) : null}
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center justify-between gap-2 text-xs font-semibold text-grey-600">
           <span>{category?.name ?? ""}</span>
           {product.publisher ? <span>{product.publisher}</span> : null}
         </div>
-        <h3 className="mt-2 text-lg font-semibold text-ink">{product.name}</h3>
+        <h3 className="mt-2 text-lg font-semibold text-ink">
+          <Link
+            href={`/store/${product.slug}`}
+            className="hover:text-blue focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
+          >
+            {product.name}
+          </Link>
+        </h3>
         <p className="mt-3 flex-1 text-sm leading-6 text-grey-600">{product.shortDescription}</p>
         {product.termOptions && product.termOptions.length > 0 ? (
           <p className="mt-3 text-xs leading-5 text-grey-600">
