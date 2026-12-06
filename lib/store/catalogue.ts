@@ -64,7 +64,9 @@ export function getVisibleStoreProductBySlug(
 /**
  * The Decision D cart-button rule, at the selector level (Decision B): an
  * entry may enter an enquiry list only when it is a store entry that is
- * `orderable`, priced `firm`, and not consumption-billed. Everything else —
+ * `orderable`, priced `firm`, not consumption-billed, and carrying a
+ * displayable price — a firm entry with no price (or a malformed one) must
+ * never render a button with nothing beside it. Everything else —
  * indicative, on-quotation, quote-only, hidden, consumption, legacy — is
  * refused here too, so the rule holds even if a template mis-renders.
  */
@@ -73,7 +75,8 @@ export function canAddToEnquiryList(product: Product): boolean {
     isStoreProduct(product) &&
     product.availability === "orderable" &&
     product.priceState === "firm" &&
-    product.billingShape !== "consumption"
+    product.billingShape !== "consumption" &&
+    displayPrice(product) !== null
   );
 }
 
@@ -90,5 +93,9 @@ export function displayPrice(product: Product): Price | null {
   if (product.billingShape === "consumption") return null;
   if (product.priceState === "on-quotation") return null;
   if (product.priceCents === undefined) return null;
+  // A malformed stored price (negative or non-integer) is no price at all:
+  // the selector never throws on stored data. The Price constructor's own
+  // strictness still guards prices constructed in code.
+  if (!Number.isInteger(product.priceCents) || product.priceCents < 0) return null;
   return Price.fromCentavos(product.priceCents);
 }

@@ -69,6 +69,10 @@ describe("Price", () => {
     expect(price.equals(Price.fromCentavos(251))).toBe(false);
   });
 
+  it("rejects values above Number.MAX_SAFE_INTEGER", () => {
+    expect(() => Price.fromCentavos(Number.MAX_SAFE_INTEGER + 1)).toThrow();
+  });
+
   it("rejects non-integer and negative centavos", () => {
     expect(() => Price.fromCentavos(10.5)).toThrow();
     expect(() => Price.fromCentavos(-1)).toThrow();
@@ -185,6 +189,22 @@ describe("canAddToEnquiryList — the Decision D button rule", () => {
   it("refuses legacy entries", () => {
     expect(canAddToEnquiryList(makeProduct({ priceCents: 100 }))).toBe(false);
   });
+
+  it("refuses a firm entry with no stored price — no button without a price", () => {
+    expect(canAddToEnquiryList(makeStoreProduct({ priceCents: undefined }))).toBe(false);
+  });
+
+  it("refuses a firm entry with a negative stored price", () => {
+    expect(canAddToEnquiryList(makeStoreProduct({ priceCents: -500 }))).toBe(false);
+  });
+
+  it("refuses a firm entry with a non-integer stored price (pesos/centavos slip)", () => {
+    expect(canAddToEnquiryList(makeStoreProduct({ priceCents: 1999.5 }))).toBe(false);
+  });
+
+  it("allows a firm entry priced at zero (deliberate — ₱0.00 is a displayable price)", () => {
+    expect(canAddToEnquiryList(makeStoreProduct({ priceCents: 0 }))).toBe(true);
+  });
 });
 
 describe("displayPrice — the Decision D price-presence rule", () => {
@@ -212,5 +232,17 @@ describe("displayPrice — the Decision D price-presence rule", () => {
   it("returns null when no price is stored and for legacy entries", () => {
     expect(displayPrice(makeStoreProduct({ priceCents: undefined }))).toBeNull();
     expect(displayPrice(makeProduct({ priceCents: 100 }))).toBeNull();
+  });
+
+  it("treats a negative stored price as no price — never throws on stored data", () => {
+    expect(displayPrice(makeStoreProduct({ priceCents: -500 }))).toBeNull();
+  });
+
+  it("treats a non-integer stored price as no price — never throws on stored data", () => {
+    expect(displayPrice(makeStoreProduct({ priceCents: 1999.5 }))).toBeNull();
+  });
+
+  it("returns ₱0.00 for a zero stored price", () => {
+    expect(displayPrice(makeStoreProduct({ priceCents: 0 }))?.format()).toBe("₱0.00");
   });
 });

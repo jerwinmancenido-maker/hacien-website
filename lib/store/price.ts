@@ -12,7 +12,7 @@ export class Price {
   readonly currency = "PHP" as const;
 
   private constructor(centavos: number) {
-    if (!Number.isInteger(centavos) || centavos < 0) {
+    if (!Number.isInteger(centavos) || centavos < 0 || centavos > Number.MAX_SAFE_INTEGER) {
       throw new Error(`Price centavos must be a non-negative integer, got ${centavos}`);
     }
     this.centavos = centavos;
