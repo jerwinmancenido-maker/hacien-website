@@ -30,6 +30,8 @@ import { ProductGrid } from "@/components/ProductGrid";
 import { QuoteRequestForm } from "@/components/QuoteRequestForm";
 import { SectionHeading } from "@/components/SectionHeading";
 import { ShelfSection } from "@/components/ShelfSection";
+import { StoreProductDetail } from "@/components/StoreProductDetail";
+import { TermSelector } from "@/components/TermSelector";
 import { TrackReferenceLookup } from "@/components/TrackReferenceLookup";
 
 /** Pinned, per the A2UI skill: v1.0 is the adopted stable. */
@@ -78,8 +80,9 @@ export const A2UI_CATALOG: Readonly<Record<string, CatalogEntry>> = {
   ChatProductCards: entry(ChatProductCards, ["cards", "tappedName", "disabled", "onPick"]),
   // Store components (Decision C catalog v1): built natively in their
   // slices and registered as they land, before any spec names them.
-  // ShelfSection + PriceBlock land in Slice 1; EnquiryCart, CartLine,
-  // TermSelector and StoreNotice follow in their own slices.
+  // ShelfSection + PriceBlock land in Slice 1; StoreProductDetail +
+  // TermSelector land in Slice 2; EnquiryCart, CartLine and StoreNotice
+  // follow in their own slices.
   ShelfSection: entry(ShelfSection, [
     "eyebrow",
     "title",
@@ -91,4 +94,10 @@ export const A2UI_CATALOG: Readonly<Record<string, CatalogEntry>> = {
     "links",
   ]),
   PriceBlock: entry(PriceBlock, ["product"]),
+  // The store template's body (Slice 2). The legacy ProductDetail above
+  // stays registered for the legacy surfaces; store entries are never
+  // fed to it (it renders `availability` verbatim and prices through the
+  // legacy purchase-mode module) — the store template is its own path.
+  StoreProductDetail: entry(StoreProductDetail, ["product"]),
+  TermSelector: entry(TermSelector, ["termOptions", "label"]),
 };
