@@ -243,6 +243,15 @@ describe("AI chat panel wiring", () => {
     const floating = read("components/FloatingChat.tsx");
     expect(floating).toContain("aiConfigured={aiConfigured}");
   });
+
+  it("pins the unavailable wording to the owner-approved line (CHATFIX-002)", () => {
+    const ai = read("components/AiChat.tsx");
+    expect(ai).toContain(
+      "Chat is briefly unavailable \u2014 please email sales@haciensolutions.com and we will reply within 1 business day.",
+    );
+    expect(ai).not.toContain("The AI assistant isn't available right now");
+    expect(ai).not.toContain("sorry about that");
+  });
 });
 
 describe("AI chat knowledge sheet", () => {
@@ -287,6 +296,22 @@ describe("AI chat knowledge sheet", () => {
     expect(prompt).toContain("Never open the summary (readyToReview true) on a turn where your reply asks a question");
     expect(prompt).toContain("do not ask about budget");
     expect(prompt).toContain("in the same turn you open the summary");
+  });
+
+  it("maintains need as an itemised list: own line per item, pre-summary check, no re-ask, replace-once (CHATFIX-002)", () => {
+    const prompt = buildAiChatSystemPrompt();
+    // (a) every named item carried as its own item with its quantity.
+    expect(prompt).toContain("maintain it line by line");
+    expect(prompt).toContain("Every item the visitor names goes into need as its own item");
+    expect(prompt).toContain("never fold several items into one group clause");
+    expect(prompt).toContain("never drop a named item silently");
+    // (b) pre-summary line-by-line check; an unclear item is asked about first.
+    expect(prompt).toContain("check the visitor's own messages against need line by line");
+    expect(prompt).toContain("asked about in one short question first");
+    expect(prompt).toContain("with the summary held back until they answer");
+    // (c) never re-ask a given quantity; a changed value replaces the old one once.
+    expect(prompt).toContain("A quantity or detail already given for an item is never asked again");
+    expect(prompt).toContain("the new value appears exactly once and the old value is gone");
   });
 
   it("forbids stating or guessing any request status or lead details", () => {
