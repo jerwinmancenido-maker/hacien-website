@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Product } from "@/data/products";
+import { normalizeProduct, type Product, type RawProduct } from "@/data/products";
 import {
   canAddToEnquiryList,
   displayPrice,
@@ -268,5 +268,49 @@ describe("displayPrice — the Decision D price-presence rule", () => {
 
   it("returns ₱0.00 for a zero stored price", () => {
     expect(displayPrice(makeStoreProduct({ priceCents: 0 }))?.format()).toBe("₱0.00");
+  });
+});
+
+/** Raw catalogue authoring (data/products.ts): the raw entries staff write
+ *  in the data file. A priced store entry MUST be able to carry its price
+ *  in the raw entry — the SKU entry template requires firm/indicative
+ *  entries to carry one, and the Slice 4 audit asserts priced entries have
+ *  one. (Slice 1 fix round: RawProduct previously Omit-ted priceCents, so
+ *  a priced raw entry failed typecheck and no price could be authored.) */
+function makeRawProduct(overrides: Partial<RawProduct> = {}): RawProduct {
+  return {
+    id: "TST-RAW-001",
+    slug: "test-raw-item",
+    categorySlug: "computers-laptops",
+    name: "Test Raw Item",
+    shortDescription: "Short description.",
+    longDescription: "Long description.",
+    specs: [],
+    technicalSpecs: [],
+    procurementNotes: "Procurement notes.",
+    unit: "unit",
+    availability: "For quotation",
+    ...overrides,
+  };
+}
+
+describe("raw catalogue authoring — RawProduct", () => {
+  it("a priced raw entry keeps its price through the production normalization", () => {
+    const raw = makeRawProduct({
+      shelf: "products",
+      priceState: "firm",
+      availability: "orderable",
+      priceCents: 4850000,
+    });
+    const normalized = normalizeProduct(raw);
+    expect(normalized.priceCents).toBe(4850000);
+    // The ecommerce defaults still land alongside the authored price.
+    expect(normalized.purchaseMode).toBe("rfq");
+    expect(normalized.currency).toBe("PHP");
+  });
+
+  it("a legacy raw entry without a price still normalizes to no price", () => {
+    const normalized = normalizeProduct(makeRawProduct());
+    expect(normalized.priceCents).toBeUndefined();
   });
 });
