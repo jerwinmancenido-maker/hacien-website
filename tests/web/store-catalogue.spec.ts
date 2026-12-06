@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Product } from "@/data/products";
+import { normalizeProduct, type Product, type RawProduct } from "@/data/products";
 import {
   canAddToEnquiryList,
   displayPrice,
@@ -83,7 +83,22 @@ describe("Price", () => {
 describe("isStoreProduct", () => {
   it("accepts a complete store entry", () => {
     expect(isStoreProduct(makeStoreProduct())).toBe(true);
-    expect(isStoreProduct(makeStoreProduct({ shelf: "subscriptions" }))).toBe(true);
+    expect(
+      isStoreProduct(makeStoreProduct({ shelf: "subscriptions", billingShape: "fixed" })),
+    ).toBe(true);
+    expect(
+      isStoreProduct(makeStoreProduct({ shelf: "subscriptions", billingShape: "consumption" })),
+    ).toBe(true);
+  });
+
+  it("rejects a subscriptions entry with no billingShape — malformed, fails closed", () => {
+    // billingShape is a required companion on the subscriptions shelf: an
+    // absent one must NOT read as fixed-shape (most restrictive wins), so
+    // the entry is not a store product and renders on no store surface.
+    expect(isStoreProduct(makeStoreProduct({ shelf: "subscriptions" }))).toBe(false);
+    expect(
+      isStoreProduct(makeStoreProduct({ shelf: "subscriptions", billingShape: undefined })),
+    ).toBe(false);
   });
 
   it("rejects legacy entries and incomplete shelf entries", () => {
@@ -121,7 +136,13 @@ describe("store selectors", () => {
     availability: "hidden",
   });
   const incomplete = makeProduct({ id: "TST-BAD", slug: "test-bad", shelf: "products" });
-  const list: Product[] = [legacy, firm, plan, hidden, incomplete];
+  const malformedPlan = makeStoreProduct({
+    id: "TST-SKU-004",
+    slug: "test-malformed-plan",
+    shelf: "subscriptions",
+    // billingShape absent — malformed on this shelf, renders nowhere.
+  });
+  const list: Product[] = [legacy, firm, plan, hidden, incomplete, malformedPlan];
 
   it("storeCatalogue returns only complete shelf entries, hidden included", () => {
     expect(storeCatalogue(list).map((entry) => entry.slug)).toEqual([
@@ -145,6 +166,17 @@ describe("store selectors", () => {
     expect(
       storeProductsForShelf("subscriptions", list).map((entry) => entry.slug),
     ).toEqual(["test-plan"]);
+  });
+
+  it("a subscriptions entry with no billingShape appears on no store surface", () => {
+    expect(storeCatalogue(list).map((entry) => entry.slug)).not.toContain("test-malformed-plan");
+    expect(visibleStoreProducts(list).map((entry) => entry.slug)).not.toContain(
+      "test-malformed-plan",
+    );
+    expect(storeProductsForShelf("subscriptions", list).map((entry) => entry.slug)).not.toContain(
+      "test-malformed-plan",
+    );
+    expect(getVisibleStoreProductBySlug("test-malformed-plan", list)).toBeUndefined();
   });
 
   it("getVisibleStoreProductBySlug finds visible entries only", () => {
@@ -184,6 +216,10 @@ describe("canAddToEnquiryList — the Decision D button rule", () => {
     expect(
       canAddToEnquiryList(makeStoreProduct({ priceState: "on-quotation", priceCents: undefined })),
     ).toBe(false);
+  });
+
+  it("refuses a subscriptions entry with no billingShape", () => {
+    expect(canAddToEnquiryList(makeStoreProduct({ shelf: "subscriptions" }))).toBe(false);
   });
 
   it("refuses legacy entries", () => {
@@ -237,6 +273,18 @@ describe("displayPrice — the Decision D price-presence rule", () => {
     expect(displayPrice(makeStoreProduct({ priceState: "on-quotation" }))).toBeNull();
   });
 
+  it("returns null for a subscriptions entry with no billingShape — never reads as fixed-shape", () => {
+    const entry = makeStoreProduct({ shelf: "subscriptions" });
+    expect(() => displayPrice(entry)).not.toThrow();
+    expect(displayPrice(entry)).toBeNull();
+  });
+
+  it("returns the Price for a subscriptions entry with billingShape fixed", () => {
+    expect(
+      displayPrice(makeStoreProduct({ shelf: "subscriptions", billingShape: "fixed" }))?.centavos,
+    ).toBe(123450);
+  });
+
   it("returns null for consumption entries even if a price is stored", () => {
     expect(displayPrice(makeStoreProduct({ billingShape: "consumption" }))).toBeNull();
   });
@@ -268,5 +316,49 @@ describe("displayPrice — the Decision D price-presence rule", () => {
 
   it("returns ₱0.00 for a zero stored price", () => {
     expect(displayPrice(makeStoreProduct({ priceCents: 0 }))?.format()).toBe("₱0.00");
+  });
+});
+
+/** Raw catalogue authoring (data/products.ts): the raw entries staff write
+ *  in the data file. A priced store entry MUST be able to carry its price
+ *  in the raw entry — the SKU entry template requires firm/indicative
+ *  entries to carry one, and the Slice 4 audit asserts priced entries have
+ *  one. (Slice 1 fix round: RawProduct previously Omit-ted priceCents, so
+ *  a priced raw entry failed typecheck and no price could be authored.) */
+function makeRawProduct(overrides: Partial<RawProduct> = {}): RawProduct {
+  return {
+    id: "TST-RAW-001",
+    slug: "test-raw-item",
+    categorySlug: "computers-laptops",
+    name: "Test Raw Item",
+    shortDescription: "Short description.",
+    longDescription: "Long description.",
+    specs: [],
+    technicalSpecs: [],
+    procurementNotes: "Procurement notes.",
+    unit: "unit",
+    availability: "For quotation",
+    ...overrides,
+  };
+}
+
+describe("raw catalogue authoring — RawProduct", () => {
+  it("a priced raw entry keeps its price through the production normalization", () => {
+    const raw = makeRawProduct({
+      shelf: "products",
+      priceState: "firm",
+      availability: "orderable",
+      priceCents: 4850000,
+    });
+    const normalized = normalizeProduct(raw);
+    expect(normalized.priceCents).toBe(4850000);
+    // The ecommerce defaults still land alongside the authored price.
+    expect(normalized.purchaseMode).toBe("rfq");
+    expect(normalized.currency).toBe("PHP");
+  });
+
+  it("a legacy raw entry without a price still normalizes to no price", () => {
+    const normalized = normalizeProduct(makeRawProduct());
+    expect(normalized.priceCents).toBeUndefined();
   });
 });

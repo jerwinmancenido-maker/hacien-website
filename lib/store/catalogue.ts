@@ -20,15 +20,19 @@ const STORE_AVAILABILITIES: readonly StoreAvailability[] = ["orderable", "quote-
 /**
  * A complete store entry: carries a `shelf` AND the companions Decision A
  * requires with it (`priceState`, and `availability` holding a store status
- * value). A shelf entry missing any of them is malformed data — it is not a
- * store product, and because it carries a `shelf` it is not a legacy entry
- * either, so it renders nowhere until the data is completed.
+ * value) — plus, on the subscriptions shelf, `billingShape`: an absent one
+ * must never read as fixed-shape (most restrictive wins), so the entry is
+ * malformed until the shape is stated. A shelf entry missing any of them
+ * is malformed data — it is not a store product, and because it carries a
+ * `shelf` it is not a legacy entry either, so it renders nowhere until the
+ * data is completed.
  */
 export function isStoreProduct(product: Product): product is StoreProduct {
   return (
     product.shelf !== undefined &&
     product.priceState !== undefined &&
-    (STORE_AVAILABILITIES as readonly string[]).includes(product.availability)
+    (STORE_AVAILABILITIES as readonly string[]).includes(product.availability) &&
+    !(product.shelf === "subscriptions" && product.billingShape === undefined)
   );
 }
 
@@ -90,6 +94,9 @@ export function canAddToEnquiryList(product: Product): boolean {
 export function displayPrice(product: Product): Price | null {
   if (!isStoreProduct(product)) return null;
   if (product.availability === "hidden") return null;
+  // Defence in depth with isStoreProduct: a subscriptions entry without a
+  // billingShape is malformed and carries no price — never fixed-shape.
+  if (product.shelf === "subscriptions" && product.billingShape === undefined) return null;
   if (product.billingShape === "consumption") return null;
   if (product.priceState === "on-quotation") return null;
   if (product.priceCents === undefined) return null;

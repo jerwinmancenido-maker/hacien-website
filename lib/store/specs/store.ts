@@ -1,0 +1,160 @@
+/**
+ * Store surface specs (build plan, Decision C): the `/store` index and
+ * the two shelf listings, authored as data modules. The pages hand these
+ * to `SpecRenderer`; catalogue data is bound in through the selectors in
+ * `lib/store/catalogue.ts`, so a spec can only ever carry visible store
+ * entries — legacy entries and `hidden` entries cannot reach a store
+ * surface through here.
+ *
+ * Copy posture (plan §1, §7 risk 2): enquiry-shaped plain words only.
+ * Nothing here implies a price is taken, a payment happens, or stock is
+ * held — the published Terms of Sale govern until the store addendum
+ * lands.
+ */
+
+import { catalogueProducts, type Product, type StoreShelf } from "@/data/products";
+import { storeProductsForShelf } from "@/lib/store/catalogue";
+import type { SurfaceSpec } from "@/lib/store/spec";
+
+const PRODUCTS_RULES: readonly string[] = [
+  "A firm price is the exact selling price for the item.",
+  "An indicative price is a guide — the final price is confirmed on the quotation.",
+  "Everything is sourced per order; we hold no stock. Delivery timing is confirmed on the quotation.",
+  "Any product can be requested as a formal quotation, whether or not it shows a price.",
+];
+
+const SUBSCRIPTIONS_RULES: readonly string[] = [
+  "Plans are listed with the selling price per term, for enquiry.",
+  "This shelf is display and enquiry only — no activation is promised on this page.",
+  "Consumption-billed services never carry a firm price here; they are handled by quotation.",
+  "Seats, terms, and what onboarding needs are confirmed on the quotation.",
+];
+
+const PRODUCTS_EMPTY_LINKS = [
+  { href: "/products", label: "Browse the full catalogue" },
+  { href: "/brands", label: "See the brands we carry" },
+  { href: "/quote", label: "Request a quotation", primary: true },
+];
+
+const SUBSCRIPTIONS_EMPTY_LINKS = [
+  { href: "/quote", label: "Request a quotation", primary: true },
+  { href: "/contact", label: "Contact us" },
+];
+
+function shelfSectionNode(
+  shelf: StoreShelf,
+  entries: ReturnType<typeof storeProductsForShelf>,
+  heading: { title: string; description?: string },
+) {
+  const isProducts = shelf === "products";
+  return {
+    name: "ShelfSection",
+    properties: {
+      eyebrow: isProducts ? "Shelf 1" : "Shelf 2",
+      title: heading.title,
+      ...(heading.description ? { description: heading.description } : {}),
+      rules: isProducts ? PRODUCTS_RULES : SUBSCRIPTIONS_RULES,
+      products: entries,
+      emptyHeading: isProducts ? "No products are listed yet" : "No plans are listed yet",
+      emptyText: isProducts
+        ? "The first priced products will appear here as the catalogue is published. Until then, the full range is in the catalogue — browse it, or send us your list and we will prepare a quotation."
+        : "Subscription plans will appear here with their prices per term as the catalogue is published. Tell us which tools your team uses and we will quote the plans for you.",
+      links: isProducts ? PRODUCTS_EMPTY_LINKS : SUBSCRIPTIONS_EMPTY_LINKS,
+    },
+  };
+}
+
+/** The `/store` index: hero, both shelf sections, the quotation band. */
+export function buildStoreIndexSpec(
+  list: readonly Product[] = catalogueProducts,
+): SurfaceSpec {
+  return {
+    surface: "store-index",
+    components: [
+      {
+        name: "PageHero",
+        properties: {
+          eyebrow: "Online Store",
+          title: "The HACIEN store",
+          description:
+            "Two shelves in one store: products with firm prices where a price is committed, and software subscriptions shown for enquiry. Everything is sourced per order, and anything here can be requested as a formal quotation.",
+          image: "office",
+          primaryAction: { href: "/store/products", label: "Browse products" },
+          secondaryAction: { href: "/store/subscriptions", label: "Browse subscriptions" },
+          highlights: [
+            {
+              label: "Firm means firm",
+              text: "Where a price is marked firm, that is the exact selling price for the item.",
+            },
+            {
+              label: "Sourced per order",
+              text: "We hold no stock. Every item is sourced for your order after you enquire.",
+            },
+            {
+              label: "Quotation always open",
+              text: "Prefer a formal quotation? Every item can be requested that way instead.",
+            },
+            {
+              label: "Subscriptions by enquiry",
+              text: "Plans show their prices per term; getting started begins with an enquiry.",
+            },
+          ],
+        },
+      },
+      shelfSectionNode("products", storeProductsForShelf("products", list), {
+        title: "Products",
+        description: "Hardware and equipment, priced where a price is committed.",
+      }),
+      shelfSectionNode("subscriptions", storeProductsForShelf("subscriptions", list), {
+        title: "Software & subscriptions",
+        description: "Fixed-price software plans, shown for enquiry.",
+      }),
+      {
+        name: "CTABand",
+        properties: {
+          title: "Need something that is not listed?",
+          description:
+            "The store lists a first set of items. HACIEN supplies the full catalogue — send your list, your specifications, or your deadline, and we will prepare a quotation.",
+        },
+      },
+    ],
+  };
+}
+
+/** One shelf's listing page (`/store/products` or `/store/subscriptions`). */
+export function buildShelfListingSpec(
+  shelf: StoreShelf,
+  list: readonly Product[] = catalogueProducts,
+): SurfaceSpec {
+  const isProducts = shelf === "products";
+  return {
+    surface: isProducts ? "store-shelf-products" : "store-shelf-subscriptions",
+    components: [
+      {
+        name: "PageHero",
+        properties: {
+          eyebrow: "Online Store",
+          title: isProducts ? "The products shelf" : "The subscriptions shelf",
+          description: isProducts
+            ? "Hardware and equipment with firm prices where a price is committed. Everything is sourced per order."
+            : "Fixed-price software plans with the selling price per term, shown for enquiry. Consumption-billed services are quoted, never priced here.",
+          image: isProducts ? "workstation" : "cloud",
+          primaryAction: { href: "/quote", label: "Request a quotation" },
+          secondaryAction: { href: "/store", label: "Back to the store" },
+          highlights: [],
+        },
+      },
+      shelfSectionNode(shelf, storeProductsForShelf(shelf, list), {
+        title: isProducts ? "Listed products" : "Listed plans",
+      }),
+      {
+        name: "CTABand",
+        properties: {
+          title: "Need something that is not listed?",
+          description:
+            "The store lists a first set of items. HACIEN supplies the full catalogue — send your list, your specifications, or your deadline, and we will prepare a quotation.",
+        },
+      },
+    ],
+  };
+}

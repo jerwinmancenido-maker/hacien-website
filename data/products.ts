@@ -102,9 +102,9 @@ export type StoreProduct = Product & {
   availability: StoreAvailability;
 };
 
-type RawProduct = Omit<
+export type RawProduct = Omit<
   Product,
-  "purchaseMode" | "priceCents" | "currency" | "fulfillmentType" | "inventoryPolicy"
+  "purchaseMode" | "currency" | "fulfillmentType" | "inventoryPolicy"
 >;
 
 const ecommerceDefaults: Pick<
@@ -117,7 +117,7 @@ const ecommerceDefaults: Pick<
   inventoryPolicy: "rfq_required",
 };
 
-const normalizeProduct = (product: RawProduct): Product => ({
+export const normalizeProduct = (product: RawProduct): Product => ({
   ...product,
   ...ecommerceDefaults,
 });
