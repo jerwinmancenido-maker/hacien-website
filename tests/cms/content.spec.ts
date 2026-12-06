@@ -61,10 +61,11 @@ describe("CMS read layer", () => {
 
     expect(navigation.header.primaryItems).toEqual([
       { href: "/products", label: "Products" },
+      { href: "/store", label: "Store" },
       { href: "/solutions", label: "Services" },
     ]);
     expect(navigation.footer.groups.flatMap((group) => group.links.map((link) => link.href))).toEqual(
-      expect.arrayContaining(["/support", "/faq", "/track", "/privacy", "/terms", "/legal"]),
+      expect.arrayContaining(["/support", "/faq", "/track", "/privacy", "/terms", "/legal", "/store"]),
     );
   });
 
