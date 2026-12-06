@@ -11,6 +11,7 @@ import StoreProductPage, {
   generateMetadata,
   generateStaticParams,
 } from "@/app/store/[slug]/page";
+import { EnquiryListProvider } from "@/components/EnquiryListProvider";
 import { SpecRenderer } from "@/components/SpecRenderer";
 import { products as legacyProducts, type StoreProduct } from "@/data/products";
 import { getVisibleStoreProductBySlug } from "@/lib/store/catalogue";
@@ -106,7 +107,11 @@ const fixedPlan = makeStoreProduct({
 });
 
 function render(spec: SurfaceSpec): string {
-  return renderToStaticMarkup(createElement(SpecRenderer, { spec }));
+  // The root layout always mounts the enquiry-list provider (PriceBlock
+  // renders the add button from Slice 3); specs render under it too.
+  return renderToStaticMarkup(
+    createElement(EnquiryListProvider, null, createElement(SpecRenderer, { spec })),
+  );
 }
 
 describe("store product template spec (Slice 2)", () => {
@@ -144,23 +149,28 @@ describe("store product template — Decision D cases", () => {
     expect(html).toContain("SKU: TST-SKU-001");
     expect(html).toContain("Specification one");
     expect(html).toContain("Fixture CPU");
+    // Slice 3: firm + orderable carries the enquiry-list button.
+    expect(html).toContain("Add to enquiry list");
   });
 
   it("indicative: the price carries its exact label", () => {
     const html = render(buildStoreProductSpec(indicativeProduct));
     expect(html).toContain("₱50,000.00");
     expect(html).toContain("Indicative price — final price on quotation");
+    expect(html).not.toContain("Add to enquiry list");
   });
 
   it("on-quotation: no price renders at all", () => {
     const html = render(buildStoreProductSpec(onQuotationProduct));
     expect(html).toContain("Price on quotation");
+    expect(html).not.toContain("Add to enquiry list");
     expect(html).not.toContain("₱");
   });
 
   it("consumption: a stored price is never rendered (on-quotation treatment)", () => {
     const html = render(buildStoreProductSpec(consumptionPlan));
     expect(html).toContain("Price on quotation");
+    expect(html).not.toContain("Add to enquiry list");
     expect(html).not.toContain("₱999.00");
     expect(html).not.toContain("₱");
   });
@@ -169,6 +179,9 @@ describe("store product template — Decision D cases", () => {
     const html = render(buildStoreProductSpec(quoteOnlyProduct));
     expect(html).toContain("₱2,500.00");
     expect(html).toContain('href="/quote"');
+    // The button dimension: a quote-only entry is refused by Decision
+    // B's selector even at a firm price — no button renders.
+    expect(html).not.toContain("Add to enquiry list");
   });
 
   it("Shelf-2 plan: price, publisher, term selector, seats, and renewals", () => {
@@ -180,6 +193,8 @@ describe("store product template — Decision D cases", () => {
     expect(html).toContain("Annual");
     expect(html).toContain("5 to 50 seats, in steps of 5");
     expect(html).toContain("Renews on the chosen term unless cancelled before the renewal date.");
+    // Slice 3: the firm fixed-shape plan is addable on the template too.
+    expect(html).toContain("Add to enquiry list");
     // The Shelf-1 sourcing lines are not Shelf-2 copy.
     expect(html).not.toContain("We hold no stock");
   });

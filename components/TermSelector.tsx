@@ -5,13 +5,13 @@
  * monthly/annual-style term options presented as bound data.
  *
  * Phase 0 note: an entry carries ONE selling price (Decision A), so the
- * selector does not recompute a price. The selection is LOCAL component
- * state only: it is not bound to any enquiry line today, and nothing
- * outside this component reads it — a term a visitor picks here travels
- * nowhere yet. Slice 3 must add the binding (value/onChange) when its
- * enquiry lines start carrying the plan, the chosen term and the seats
- * (§6 per-shelf line fields). Price-per-term data, if it ever arrives,
- * lands in the catalogue model, not in this component.
+ * selector does not recompute a price. The selection is bindable
+ * (Slice 3): pass `value` + `onChange` and the chosen term is the
+ * caller's state — the store template binds it so the term lands on
+ * the visitor's enquiry line (§6 per-shelf line fields). Unbound, it
+ * keeps its selection in local state and nothing outside the
+ * component reads it. Price-per-term data, if it ever arrives, lands
+ * in the catalogue model, not in this component.
  *
  * Keyboard behaviour follows the ARIA radio-group pattern: the group is
  * a single Tab stop (roving tabindex — only the selected option is
@@ -30,17 +30,31 @@ import { useRef, useState, type KeyboardEvent } from "react";
 export function TermSelector({
   termOptions,
   label = "Billing term",
+  value,
+  onChange,
 }: {
   termOptions: readonly string[];
   label?: string;
+  /** The chosen term, when the caller binds the selection. */
+  value?: string;
+  /** Notified with the chosen term whenever the selection changes. */
+  onChange?: (term: string) => void;
 }) {
-  const [selected, setSelected] = useState(0);
+  const [internalIndex, setInternalIndex] = useState(0);
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   if (termOptions.length < 2) return null;
 
+  const boundIndex = value !== undefined ? termOptions.indexOf(value) : -1;
+  const selected = boundIndex >= 0 ? boundIndex : internalIndex;
+
+  const select = (index: number) => {
+    setInternalIndex(index);
+    onChange?.(termOptions[index]);
+  };
+
   const selectAndFocus = (index: number) => {
-    setSelected(index);
+    select(index);
     optionRefs.current[index]?.focus();
   };
 
@@ -85,7 +99,7 @@ export function TermSelector({
               role="radio"
               aria-checked={isSelected}
               tabIndex={isSelected ? 0 : -1}
-              onClick={() => setSelected(index)}
+              onClick={() => select(index)}
               onKeyDown={(event) => handleKeyDown(event, index)}
               className={
                 isSelected

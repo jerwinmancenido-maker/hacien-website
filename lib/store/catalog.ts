@@ -9,7 +9,8 @@
  * registered as they are — no component is rebuilt to join. New components
  * (ShelfSection, PriceBlock, EnquiryCart, CartLine, TermSelector,
  * StoreNotice) are built natively in their own slices and registered when
- * they land, before any spec names them.
+ * they land, before any spec names them. With Slice 3 (EnquiryCart,
+ * CartLine, StoreNotice) the catalog v1 set is complete.
  *
  * Governance: per the A2UI skill's precedence order, the project's own
  * conventions govern its catalog — for the website that is Variant A.
@@ -19,9 +20,11 @@
 import type { ComponentType } from "react";
 
 import { BrandGrid, BrandTile } from "@/components/BrandsSection";
+import { CartLine } from "@/components/CartLine";
 import { CategoryGuide } from "@/components/CategoryGuide";
 import { ChatProductCards } from "@/components/ChatBubbles";
 import { CTABand } from "@/components/CTABand";
+import { EnquiryCart } from "@/components/EnquiryCart";
 import { PremiumPageHero } from "@/components/PremiumPageHero";
 import { PriceBlock } from "@/components/PriceBlock";
 import { ProductCard } from "@/components/ProductCard";
@@ -30,6 +33,7 @@ import { ProductGrid } from "@/components/ProductGrid";
 import { QuoteRequestForm } from "@/components/QuoteRequestForm";
 import { SectionHeading } from "@/components/SectionHeading";
 import { ShelfSection } from "@/components/ShelfSection";
+import { StoreNotice } from "@/components/StoreNotice";
 import { StoreProductDetail } from "@/components/StoreProductDetail";
 import { TermSelector } from "@/components/TermSelector";
 import { TrackReferenceLookup } from "@/components/TrackReferenceLookup";
@@ -82,7 +86,7 @@ export const A2UI_CATALOG: Readonly<Record<string, CatalogEntry>> = {
   // slices and registered as they land, before any spec names them.
   // ShelfSection + PriceBlock land in Slice 1; StoreProductDetail +
   // TermSelector land in Slice 2; EnquiryCart, CartLine and StoreNotice
-  // follow in their own slices.
+  // land in Slice 3, completing catalog v1.
   ShelfSection: entry(ShelfSection, [
     "eyebrow",
     "title",
@@ -93,11 +97,24 @@ export const A2UI_CATALOG: Readonly<Record<string, CatalogEntry>> = {
     "emptyText",
     "links",
   ]),
-  PriceBlock: entry(PriceBlock, ["product"]),
+  // `term`/`seats` are the template's chosen Shelf-2 values, passed
+  // through composition; specs bind `product` only.
+  PriceBlock: entry(PriceBlock, ["product", "term", "seats"]),
   // The store template's body (Slice 2). The legacy ProductDetail above
   // stays registered for the legacy surfaces; store entries are never
   // fed to it (it renders `availability` verbatim and prices through the
   // legacy purchase-mode module) — the store template is its own path.
   StoreProductDetail: entry(StoreProductDetail, ["product"]),
-  TermSelector: entry(TermSelector, ["termOptions", "label"]),
+  // `value` is spec-bindable data; `onChange` is composition-only (a
+  // function cannot ride a spec) and is not declared.
+  TermSelector: entry(TermSelector, ["termOptions", "label", "value"]),
+  // The enquiry-list surface (Slice 3): the lines and the submit action
+  // read the client-owned cart data model (the EnquiryListProvider);
+  // the spec supplies only the Turnstile site key, exactly as
+  // EnquiryForm's registration does.
+  EnquiryCart: entry(EnquiryCart, ["turnstileSiteKey"]),
+  // One enquiry line, composed by EnquiryCart (never named by a spec
+  // directly); its declared properties are its props.
+  CartLine: entry(CartLine, ["resolved"]),
+  StoreNotice: entry(StoreNotice, ["title", "text", "flush"]),
 };
