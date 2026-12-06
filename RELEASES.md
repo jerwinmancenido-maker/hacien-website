@@ -14,6 +14,7 @@ One entry per live deploy, newest first. Every deploy ships under a version with
 - Known issue (not part of this release): the chat send path is still down (submissions fail — the lead chain's API address no longer resolves); the repair is connect-direct, the website repointed at the ERP's own API, in build on the ERP lane
 - Tag: v9.5 (on the merge commit dfee805819169035104a29222b1ab42741d90db2)
 - Rollback target: v9.4 (92af72541e6944a5af5ca8164a97d7f082d12077)
+
 ## v9.4 — 2026-12-06
 - PRs: #122 "fix(deps): bump minimatch 11.0.8 to 11.0.10 (GHSA-3924-r96c-gp9w)" (PR head 3225cbd02435cdb17523f02f3ef7243a72874fb9; squash-merged as 136791e94c937daace857a45595155c1290790b5) · #123 "fix(security): classify IPv4-mapped/compatible IPv6 and CGNAT as private in SSRF guard (#1671)" (PR head cd208bc892ecdedbd2b59e5300eda6848a35291c; squash-merged as 194401ed4314a35013b90f759acbd9ee945a94fd) · #124 "fix(security): track limiter evicts only expired entries, fails closed at cap (#1672)" (PR head 0a8769976e4eea0997310a6b5c8c66aa6db257e1; squash-merged as 92af72541e6944a5af5ca8164a97d7f082d12077)
 - Head (main): 92af72541e6944a5af5ca8164a97d7f082d12077
