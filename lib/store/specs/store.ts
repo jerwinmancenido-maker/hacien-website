@@ -139,7 +139,7 @@ export function buildShelfListingSpec(
             ? "Hardware and equipment with firm prices where a price is committed. Everything is sourced per order."
             : "Fixed-price software plans with the selling price per term, shown for enquiry. Consumption-billed services are quoted, never priced here.",
           image: isProducts ? "workstation" : "cloud",
-          primaryAction: { href: "/quote", label: "Request a Quote" },
+          primaryAction: { href: "/quote", label: "Request a quotation" },
           secondaryAction: { href: "/store", label: "Back to the store" },
           highlights: [],
         },
