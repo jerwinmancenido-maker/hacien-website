@@ -6,10 +6,12 @@
  * PriceBlock, and only when Decision B's selector
  * (`canAddToEnquiryList`) allows the entry — the rule lives in the
  * selector and in PriceBlock, never here. This component is the hand
- * that presses it: it hands the entry (with the template's chosen
- * term/seats when the caller supplies them, else the plan's defaults)
- * to the enquiry-list provider, whose list layer refuses a second
- * time if the entry may not be added.
+ * that presses it: it hands the entry to the enquiry-list provider,
+ * forwarding the template's chosen term/seats ONLY when the caller
+ * supplied them. When the caller supplies neither, the list layer
+ * applies the plan's defaults itself — including its protection
+ * that a re-add never clobbers a seat count chosen on the template.
+ * The list layer refuses a second time if the entry may not be added.
  *
  * When the entry is already on its shelf's list, the button stays (a
  * products add raises the quantity) and a plain line underneath says
@@ -27,15 +29,17 @@ export function AddToEnquiryButton({
   seats,
 }: {
   product: StoreProduct;
-  /** The template's chosen term (Shelf 2); defaults to the first term. */
+  /** The template's chosen term (Shelf 2); forwarded only when supplied. */
   term?: string;
-  /** The template's chosen seat count (Shelf 2); defaults to the minimum. */
+  /** The template's chosen seat count (Shelf 2); forwarded only when supplied. */
   seats?: number;
 }) {
   const { add, lineFor } = useEnquiryList();
   const isSubscriptions = product.shelf === "subscriptions";
+  // The existing-line lookup names the line a click would merge into:
+  // the caller's term when one is supplied, else the list layer's
+  // default term (the plan's first option).
   const effectiveTerm = term ?? product.termOptions?.[0];
-  const effectiveSeats = seats ?? product.seats?.min;
   const existing = lineFor(
     product.shelf,
     product.slug,
@@ -54,7 +58,7 @@ export function AddToEnquiryButton({
     <div className="mt-4">
       <button
         type="button"
-        onClick={() => add(product, { term: effectiveTerm, seats: effectiveSeats })}
+        onClick={() => add(product, { term, seats })}
         className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-blue px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
       >
         Add to enquiry list
