@@ -209,3 +209,49 @@ export function buildShelfListingSpec(
     ],
   };
 }
+
+/**
+ * The enquiry-list page (`/store/enquiry-list`, Slice 3): hero, the
+ * standing notice that an enquiry is not an order, the EnquiryCart
+ * surface (which reads the client-owned list data model through the
+ * EnquiryListProvider — the spec supplies only the Turnstile site
+ * key), and the quotation band. The route is a static sibling of
+ * `/store/[slug]`, so it wins over the dynamic segment; the slug
+ * "enquiry-list" is reserved for it (pinned in the catalogue specs).
+ */
+export function buildEnquiryListSpec(turnstileSiteKey: string): SurfaceSpec {
+  return {
+    surface: "store-enquiry-list",
+    components: [
+      {
+        name: "PageHero",
+        properties: {
+          eyebrow: "Online Store",
+          title: "Your enquiry list",
+          description:
+            "The items you collected from the store shelves, ready to send as one enquiry per shelf. We reply with a quotation — sending a list is not an order, and no payment is taken.",
+          image: "office",
+          primaryAction: { href: "/store/products", label: "Browse products" },
+          secondaryAction: { href: "/store/subscriptions", label: "Browse subscriptions" },
+          highlights: [],
+        },
+      },
+      {
+        name: "StoreNotice",
+        properties: {
+          title: "An enquiry, not an order",
+          text: "Your list goes to our team as an enquiry. We review it and reply with a quotation; nothing is ordered, reserved, or charged until you confirm a quotation with us.",
+        },
+      },
+      { name: "EnquiryCart", properties: { turnstileSiteKey } },
+      {
+        name: "CTABand",
+        properties: {
+          title: "Need something that is not listed?",
+          description:
+            "The store lists a first set of items. HACIEN supplies the full catalogue — send your list, your specifications, or your deadline, and we will prepare a quotation.",
+        },
+      },
+    ],
+  };
+}
