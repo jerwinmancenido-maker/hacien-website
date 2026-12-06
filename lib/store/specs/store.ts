@@ -72,6 +72,61 @@ function shelfSectionNode(
   };
 }
 
+const STORE_WIDE_RULES: readonly string[] = [
+  "A firm price is the exact selling price for the item.",
+  "An indicative price is a guide — the final price is confirmed on the quotation.",
+  "Everything is sourced per order; we hold no stock. Delivery timing is confirmed on the quotation.",
+  "Subscription plans are listed with the selling price per term, for enquiry.",
+];
+
+/**
+ * The homepage store section (Slice 4, the shell launch): the section
+ * heading, the store's honest empty-state/rules block, and the
+ * quotation band — mounted into the existing homepage, which is not
+ * otherwise converted (Decision C). At zero entries NO ProductGrid is
+ * rendered: the block states plainly that nothing is listed yet. Its
+ * copy announces the store and routes visitors to /store and the
+ * enquiry route; it promises no prices and no products that do not
+ * exist yet.
+ */
+export function buildHomeStoreSectionSpec(): SurfaceSpec {
+  return {
+    surface: "home-store-section",
+    components: [
+      {
+        name: "SectionHeading",
+        properties: {
+          eyebrow: "Online Store",
+          title: "The HACIEN store",
+          description:
+            "Our store is where priced products and software plans are listed as the catalogue is published. Everything is sourced per order, and anything can be requested as a formal quotation.",
+        },
+      },
+      {
+        name: "StoreEmptyState",
+        properties: {
+          rules: STORE_WIDE_RULES,
+          emptyHeading: "No products are listed yet",
+          emptyText:
+            "The first priced products and plans will appear in the store as the catalogue is published. Until then, the full range is in the catalogue — browse it, or send us your list and we will prepare a quotation.",
+          links: [
+            { href: "/store", label: "Visit the store", primary: true },
+            { href: "/products", label: "Browse the full catalogue" },
+          ],
+        },
+      },
+      {
+        name: "CTABand",
+        properties: {
+          title: "Need something that is not listed?",
+          description:
+            "HACIEN supplies the full catalogue — send your list, your specifications, or your deadline, and we will prepare a quotation.",
+        },
+      },
+    ],
+  };
+}
+
 /** The `/store` index: hero, both shelf sections, the quotation band. */
 export function buildStoreIndexSpec(
   list: readonly Product[] = catalogueProducts,

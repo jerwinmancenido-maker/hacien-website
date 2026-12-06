@@ -16,7 +16,7 @@ import { metadata as storeSubscriptionsMetadata } from "@/app/store/subscription
 import { catalogueProducts, products as legacyProducts, type Product } from "@/data/products";
 import { getVisibleStoreProductBySlug, storeCatalogue, visibleStoreProducts } from "@/lib/store/catalogue";
 import { validateSpec, type SurfaceSpec } from "@/lib/store/spec";
-import { buildShelfListingSpec, buildStoreIndexSpec } from "@/lib/store/specs/store";
+import { buildHomeStoreSectionSpec, buildShelfListingSpec, buildStoreIndexSpec } from "@/lib/store/specs/store";
 
 /**
  * Store Slice 1 pins (build plan §4 Slice 1, §6): the /store index and
@@ -276,6 +276,39 @@ describe("store routes at the Slice 4 shell launch (G4, as launched)", () => {
   });
 });
 
+describe("homepage store section (Slice 4)", () => {
+  it("the section spec validates against the catalog", () => {
+    expect(validateSpec(buildHomeStoreSectionSpec())).toEqual([]);
+  });
+
+  it("the spec is heading + empty-state block + band — no ProductGrid at zero entries", () => {
+    const names = buildHomeStoreSectionSpec().components.map((node) => node.name);
+    expect(names).toEqual(["SectionHeading", "StoreEmptyState", "CTABand"]);
+  });
+
+  it("renders the store's honest empty state and the routes out", () => {
+    const html = render(buildHomeStoreSectionSpec());
+    expect(html).toContain("The HACIEN store");
+    expect(html).toContain("No products are listed yet");
+    expect(html).toContain("A firm price is the exact selling price for the item.");
+    expect(html).toContain('href="/store"');
+    expect(html).toContain("Visit the store");
+    expect(html).toContain('href="/quote"');
+    // No prices exist to render, and no legacy catalogue entry leaks in.
+    expect(html).not.toContain("₱");
+    for (const legacy of legacyProducts.slice(0, 5)) {
+      expect(html).not.toContain(legacy.name);
+    }
+  });
+
+  it("the section copy carries no prepaid or checkout wording (G14 sweep)", () => {
+    const copy = JSON.stringify(buildHomeStoreSectionSpec()).toLowerCase();
+    for (const banned of ["buy", "order now", "checkout", "pay", "payment", "in stock", "prepaid"]) {
+      expect(copy, `home store section copy must not contain "${banned}"`).not.toContain(banned);
+    }
+  });
+});
+
 describe("zero-entry audit (Slice 4 shell launch, Decision 5)", () => {
   it("the served set — the static data file, this era — holds zero store entries", () => {
     // The catalogue-data audit over the served set, run at launch:
@@ -297,6 +330,7 @@ describe("no new trackers on store surfaces (G21)", () => {
       "components/PriceBlock.tsx",
       "components/StoreProductCard.tsx",
       "components/ShelfSection.tsx",
+      "components/StoreEmptyState.tsx",
     ];
     const banned = ["gtag", "googletagmanager", "GA4", "posthog", "mixpanel", "plausible", "analytics"];
     for (const file of files) {

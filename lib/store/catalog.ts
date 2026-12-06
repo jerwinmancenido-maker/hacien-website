@@ -10,7 +10,9 @@
  * (ShelfSection, PriceBlock, EnquiryCart, CartLine, TermSelector,
  * StoreNotice) are built natively in their own slices and registered when
  * they land, before any spec names them. With Slice 3 (EnquiryCart,
- * CartLine, StoreNotice) the catalog v1 set is complete.
+ * CartLine, StoreNotice) the catalog v1 set is complete for the store
+ * surfaces; Slice 4 adds StoreEmptyState for the homepage launch
+ * section, on the same build-natively-first rule.
  *
  * Governance: per the A2UI skill's precedence order, the project's own
  * conventions govern its catalog — for the website that is Variant A.
@@ -33,6 +35,7 @@ import { ProductGrid } from "@/components/ProductGrid";
 import { QuoteRequestForm } from "@/components/QuoteRequestForm";
 import { SectionHeading } from "@/components/SectionHeading";
 import { ShelfSection } from "@/components/ShelfSection";
+import { StoreEmptyState } from "@/components/StoreEmptyState";
 import { StoreNotice } from "@/components/StoreNotice";
 import { StoreProductDetail } from "@/components/StoreProductDetail";
 import { TermSelector } from "@/components/TermSelector";
@@ -117,4 +120,8 @@ export const A2UI_CATALOG: Readonly<Record<string, CatalogEntry>> = {
   // directly); its declared properties are its props.
   CartLine: entry(CartLine, ["resolved"]),
   StoreNotice: entry(StoreNotice, ["title", "text", "flush"]),
+  // The store's empty-state block (Slice 4): the homepage launch
+  // section names it between the section heading and the closing
+  // band; its declared properties mirror ShelfSection's empty half.
+  StoreEmptyState: entry(StoreEmptyState, ["rules", "emptyHeading", "emptyText", "links"]),
 };
