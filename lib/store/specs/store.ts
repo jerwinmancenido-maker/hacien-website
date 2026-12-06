@@ -12,7 +12,15 @@
  * lands.
  */
 
-import { catalogueProducts, type Product, type StoreShelf } from "@/data/products";
+import type { Metadata } from "next";
+
+import {
+  catalogueProducts,
+  type Product,
+  type StoreProduct,
+  type StoreShelf,
+} from "@/data/products";
+import { buildPageMetadata } from "@/lib/seo/site-metadata";
 import { storeProductsForShelf } from "@/lib/store/catalogue";
 import type { SurfaceSpec } from "@/lib/store/spec";
 
@@ -118,6 +126,49 @@ export function buildStoreIndexSpec(
         },
       },
     ],
+  };
+}
+
+/**
+ * The store product template's spec (`/store/[slug]`, Slice 2): the
+ * detail body plus the quotation band. The entry arrives already
+ * resolved through the visibility selectors — hidden, legacy, and
+ * malformed slugs never reach a spec, because the route 404s first.
+ * PriceBlock and TermSelector are composed inside StoreProductDetail
+ * (component internals are the framework's business, A2UI rule 7);
+ * both are catalog-registered in their own right, PriceBlock since
+ * Slice 1 and TermSelector in this slice.
+ */
+export function buildStoreProductSpec(product: StoreProduct): SurfaceSpec {
+  return {
+    surface: "store-product",
+    components: [
+      { name: "StoreProductDetail", properties: { product } },
+      {
+        name: "CTABand",
+        properties: {
+          title: "Prefer a formal quotation?",
+          description:
+            "Every store item can be requested as a formal quotation instead. Send your list, your specifications, or your deadline, and we will prepare a quotation.",
+        },
+      },
+    ],
+  };
+}
+
+/**
+ * The template's metadata, built as data so the route stays a thin
+ * resolve-or-404 wrapper — and so the `noindex` posture (amendment G4)
+ * is pinnable without a live catalogue entry.
+ */
+export function buildStoreProductMetadata(product: StoreProduct): Metadata {
+  return {
+    ...buildPageMetadata({
+      title: product.name,
+      description: product.shortDescription,
+      path: `/store/${product.slug}`,
+    }),
+    robots: { index: false, follow: false },
   };
 }
 

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizeProduct, type Product, type RawProduct } from "@/data/products";
+import {
+  catalogueProducts,
+  normalizeProduct,
+  type Product,
+  type RawProduct,
+} from "@/data/products";
 import {
   canAddToEnquiryList,
   displayPrice,
@@ -177,6 +182,16 @@ describe("store selectors", () => {
       "test-malformed-plan",
     );
     expect(getVisibleStoreProductBySlug("test-malformed-plan", list)).toBeUndefined();
+  });
+
+  it("slugs are unique across all visible store entries, within and across shelves", () => {
+    // getVisibleStoreProductBySlug is find-first and shelf-blind, and the
+    // Slice 2 cards link by slug alone — a duplicate slug would route a
+    // visitor to the wrong product. This pin runs against the real
+    // catalogue: it passes trivially while the store catalogue is empty
+    // and fails loudly the day data lands with a collision.
+    const slugs = visibleStoreProducts(catalogueProducts).map((entry) => entry.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
   });
 
   it("getVisibleStoreProductBySlug finds visible entries only", () => {
