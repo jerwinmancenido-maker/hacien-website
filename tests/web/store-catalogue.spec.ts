@@ -202,6 +202,18 @@ describe("canAddToEnquiryList — the Decision D button rule", () => {
     expect(canAddToEnquiryList(makeStoreProduct({ priceCents: 1999.5 }))).toBe(false);
   });
 
+  it("refuses a firm entry with a stored price above Number.MAX_SAFE_INTEGER — never throws on stored data", () => {
+    const entry = makeStoreProduct({ priceCents: Number.MAX_SAFE_INTEGER + 1 });
+    expect(() => canAddToEnquiryList(entry)).not.toThrow();
+    expect(canAddToEnquiryList(entry)).toBe(false);
+  });
+
+  it("refuses a firm entry with a NaN stored price — never throws on stored data", () => {
+    const entry = makeStoreProduct({ priceCents: Number.NaN });
+    expect(() => canAddToEnquiryList(entry)).not.toThrow();
+    expect(canAddToEnquiryList(entry)).toBe(false);
+  });
+
   it("allows a firm entry priced at zero (deliberate — ₱0.00 is a displayable price)", () => {
     expect(canAddToEnquiryList(makeStoreProduct({ priceCents: 0 }))).toBe(true);
   });
@@ -240,6 +252,18 @@ describe("displayPrice — the Decision D price-presence rule", () => {
 
   it("treats a non-integer stored price as no price — never throws on stored data", () => {
     expect(displayPrice(makeStoreProduct({ priceCents: 1999.5 }))).toBeNull();
+  });
+
+  it("treats a stored price above Number.MAX_SAFE_INTEGER as no price — never throws on stored data", () => {
+    const entry = makeStoreProduct({ priceCents: Number.MAX_SAFE_INTEGER + 1 });
+    expect(() => displayPrice(entry)).not.toThrow();
+    expect(displayPrice(entry)).toBeNull();
+  });
+
+  it("treats a NaN stored price as no price — never throws on stored data", () => {
+    const entry = makeStoreProduct({ priceCents: Number.NaN });
+    expect(() => displayPrice(entry)).not.toThrow();
+    expect(displayPrice(entry)).toBeNull();
   });
 
   it("returns ₱0.00 for a zero stored price", () => {

@@ -93,9 +93,10 @@ export function displayPrice(product: Product): Price | null {
   if (product.billingShape === "consumption") return null;
   if (product.priceState === "on-quotation") return null;
   if (product.priceCents === undefined) return null;
-  // A malformed stored price (negative or non-integer) is no price at all:
+  // A malformed stored price (negative, non-integer, or beyond the
+  // safe-integer range) is no price at all:
   // the selector never throws on stored data. The Price constructor's own
   // strictness still guards prices constructed in code.
-  if (!Number.isInteger(product.priceCents) || product.priceCents < 0) return null;
+  if (!Number.isInteger(product.priceCents) || product.priceCents < 0 || product.priceCents > Number.MAX_SAFE_INTEGER) return null;
   return Price.fromCentavos(product.priceCents);
 }
