@@ -115,7 +115,15 @@ describe("census pin — the data layer's legacy view", () => {
 
   it("the exported legacy view carries no shelf entry", () => {
     expect(products.every((product) => product.shelf === undefined)).toBe(true);
-    expect(catalogueProducts).toHaveLength(products.length);
+    // The durable relationship, not a data-state length pin: every
+    // shelf-carrying entry is absent from the legacy view, however many
+    // real SKUs the catalogue later gains.
+    const legacySlugs = new Set(products.map((product) => product.slug));
+    expect(
+      catalogueProducts
+        .filter((product) => product.shelf !== undefined)
+        .every((product) => !legacySlugs.has(product.slug)),
+    ).toBe(true);
   });
 
   it("legacy accessors serve only legacy entries", () => {
