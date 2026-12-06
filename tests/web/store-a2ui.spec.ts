@@ -23,10 +23,12 @@ const EXPECTED_CATALOG_NAMES = [
   "ChatProductCards",
   "EnquiryForm",
   "PageHero",
+  "PriceBlock",
   "ProductCard",
   "ProductDetail",
   "ProductGrid",
   "SectionHeading",
+  "ShelfSection",
   "TrackLookup",
 ];
 

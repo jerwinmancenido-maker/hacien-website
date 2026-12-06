@@ -23,11 +23,13 @@ import { CategoryGuide } from "@/components/CategoryGuide";
 import { ChatProductCards } from "@/components/ChatBubbles";
 import { CTABand } from "@/components/CTABand";
 import { PremiumPageHero } from "@/components/PremiumPageHero";
+import { PriceBlock } from "@/components/PriceBlock";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductDetail } from "@/components/ProductDetail";
 import { ProductGrid } from "@/components/ProductGrid";
 import { QuoteRequestForm } from "@/components/QuoteRequestForm";
 import { SectionHeading } from "@/components/SectionHeading";
+import { ShelfSection } from "@/components/ShelfSection";
 import { TrackReferenceLookup } from "@/components/TrackReferenceLookup";
 
 /** Pinned, per the A2UI skill: v1.0 is the adopted stable. */
@@ -74,4 +76,19 @@ export const A2UI_CATALOG: Readonly<Record<string, CatalogEntry>> = {
   EnquiryForm: entry(QuoteRequestForm, ["turnstileSiteKey"]),
   TrackLookup: entry(TrackReferenceLookup, ["initialReference", "turnstileSiteKey", "errorMessage"]),
   ChatProductCards: entry(ChatProductCards, ["cards", "tappedName", "disabled", "onPick"]),
+  // Store components (Decision C catalog v1): built natively in their
+  // slices and registered as they land, before any spec names them.
+  // ShelfSection + PriceBlock land in Slice 1; EnquiryCart, CartLine,
+  // TermSelector and StoreNotice follow in their own slices.
+  ShelfSection: entry(ShelfSection, [
+    "eyebrow",
+    "title",
+    "description",
+    "rules",
+    "products",
+    "emptyHeading",
+    "emptyText",
+    "links",
+  ]),
+  PriceBlock: entry(PriceBlock, ["product"]),
 };
