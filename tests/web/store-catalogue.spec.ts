@@ -83,7 +83,22 @@ describe("Price", () => {
 describe("isStoreProduct", () => {
   it("accepts a complete store entry", () => {
     expect(isStoreProduct(makeStoreProduct())).toBe(true);
-    expect(isStoreProduct(makeStoreProduct({ shelf: "subscriptions" }))).toBe(true);
+    expect(
+      isStoreProduct(makeStoreProduct({ shelf: "subscriptions", billingShape: "fixed" })),
+    ).toBe(true);
+    expect(
+      isStoreProduct(makeStoreProduct({ shelf: "subscriptions", billingShape: "consumption" })),
+    ).toBe(true);
+  });
+
+  it("rejects a subscriptions entry with no billingShape — malformed, fails closed", () => {
+    // billingShape is a required companion on the subscriptions shelf: an
+    // absent one must NOT read as fixed-shape (most restrictive wins), so
+    // the entry is not a store product and renders on no store surface.
+    expect(isStoreProduct(makeStoreProduct({ shelf: "subscriptions" }))).toBe(false);
+    expect(
+      isStoreProduct(makeStoreProduct({ shelf: "subscriptions", billingShape: undefined })),
+    ).toBe(false);
   });
 
   it("rejects legacy entries and incomplete shelf entries", () => {
@@ -121,7 +136,13 @@ describe("store selectors", () => {
     availability: "hidden",
   });
   const incomplete = makeProduct({ id: "TST-BAD", slug: "test-bad", shelf: "products" });
-  const list: Product[] = [legacy, firm, plan, hidden, incomplete];
+  const malformedPlan = makeStoreProduct({
+    id: "TST-SKU-004",
+    slug: "test-malformed-plan",
+    shelf: "subscriptions",
+    // billingShape absent — malformed on this shelf, renders nowhere.
+  });
+  const list: Product[] = [legacy, firm, plan, hidden, incomplete, malformedPlan];
 
   it("storeCatalogue returns only complete shelf entries, hidden included", () => {
     expect(storeCatalogue(list).map((entry) => entry.slug)).toEqual([
@@ -145,6 +166,17 @@ describe("store selectors", () => {
     expect(
       storeProductsForShelf("subscriptions", list).map((entry) => entry.slug),
     ).toEqual(["test-plan"]);
+  });
+
+  it("a subscriptions entry with no billingShape appears on no store surface", () => {
+    expect(storeCatalogue(list).map((entry) => entry.slug)).not.toContain("test-malformed-plan");
+    expect(visibleStoreProducts(list).map((entry) => entry.slug)).not.toContain(
+      "test-malformed-plan",
+    );
+    expect(storeProductsForShelf("subscriptions", list).map((entry) => entry.slug)).not.toContain(
+      "test-malformed-plan",
+    );
+    expect(getVisibleStoreProductBySlug("test-malformed-plan", list)).toBeUndefined();
   });
 
   it("getVisibleStoreProductBySlug finds visible entries only", () => {
@@ -184,6 +216,10 @@ describe("canAddToEnquiryList — the Decision D button rule", () => {
     expect(
       canAddToEnquiryList(makeStoreProduct({ priceState: "on-quotation", priceCents: undefined })),
     ).toBe(false);
+  });
+
+  it("refuses a subscriptions entry with no billingShape", () => {
+    expect(canAddToEnquiryList(makeStoreProduct({ shelf: "subscriptions" }))).toBe(false);
   });
 
   it("refuses legacy entries", () => {
@@ -235,6 +271,18 @@ describe("displayPrice — the Decision D price-presence rule", () => {
 
   it("returns null for on-quotation entries even if a price is stored", () => {
     expect(displayPrice(makeStoreProduct({ priceState: "on-quotation" }))).toBeNull();
+  });
+
+  it("returns null for a subscriptions entry with no billingShape — never reads as fixed-shape", () => {
+    const entry = makeStoreProduct({ shelf: "subscriptions" });
+    expect(() => displayPrice(entry)).not.toThrow();
+    expect(displayPrice(entry)).toBeNull();
+  });
+
+  it("returns the Price for a subscriptions entry with billingShape fixed", () => {
+    expect(
+      displayPrice(makeStoreProduct({ shelf: "subscriptions", billingShape: "fixed" }))?.centavos,
+    ).toBe(123450);
   });
 
   it("returns null for consumption entries even if a price is stored", () => {
