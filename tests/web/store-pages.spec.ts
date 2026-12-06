@@ -9,11 +9,12 @@ vi.mock("server-only", () => ({}));
 import { EnquiryListProvider } from "@/components/EnquiryListProvider";
 import { SpecRenderer } from "@/components/SpecRenderer";
 import sitemap from "@/app/sitemap";
+import { metadata as enquiryListMetadata } from "@/app/store/enquiry-list/page";
 import { metadata as storeIndexMetadata } from "@/app/store/page";
 import { metadata as storeProductsMetadata } from "@/app/store/products/page";
 import { metadata as storeSubscriptionsMetadata } from "@/app/store/subscriptions/page";
-import { products as legacyProducts, type Product } from "@/data/products";
-import { getVisibleStoreProductBySlug } from "@/lib/store/catalogue";
+import { catalogueProducts, products as legacyProducts, type Product } from "@/data/products";
+import { getVisibleStoreProductBySlug, storeCatalogue, visibleStoreProducts } from "@/lib/store/catalogue";
 import { validateSpec, type SurfaceSpec } from "@/lib/store/spec";
 import { buildShelfListingSpec, buildStoreIndexSpec } from "@/lib/store/specs/store";
 
@@ -21,11 +22,13 @@ import { buildShelfListingSpec, buildStoreIndexSpec } from "@/lib/store/specs/st
  * Store Slice 1 pins (build plan §4 Slice 1, §6): the /store index and
  * the two shelf listings are spec-described, render only visible store
  * entries of the right shelf, render the Decision D price treatments,
- * carry `noindex` and stay out of the sitemap until the Slice 4 launch
- * (amendment G4), and add no trackers or instrumentation (amendment
- * G21). Cards rendered UNLINKED through Slice 1 (amendment P1-8); from
- * Slice 2 they link to the store product template — the linked contract
- * is pinned below.
+ * and add no trackers or instrumentation (amendment G21). Cards
+ * rendered UNLINKED through Slice 1 (amendment P1-8); from Slice 2
+ * they link to the store product template — the linked contract is
+ * pinned below. The pre-launch indexation posture (amendment G4:
+ * `noindex` on every store route, no store route in the sitemap) was
+ * replaced at the Slice 4 shell launch by the launch contract pinned
+ * in the launch describe below.
  */
 
 function makeProduct(overrides: Partial<Product> = {}): Product {
@@ -247,16 +250,40 @@ describe("store pages with fixture entries", () => {
   });
 });
 
-describe("store routes stay unlisted until launch (G4)", () => {
-  it("every store page carries noindex metadata", () => {
+describe("store routes at the Slice 4 shell launch (G4, as launched)", () => {
+  it("the browse pages no longer carry noindex metadata", () => {
     for (const metadata of [storeIndexMetadata, storeProductsMetadata, storeSubscriptionsMetadata]) {
-      expect(metadata.robots).toEqual({ index: false, follow: false });
+      expect(metadata.robots).toBeUndefined();
     }
   });
 
-  it("no store route appears in the sitemap", () => {
+  it("the enquiry-list page keeps noindex — a personal utility page", () => {
+    expect(enquiryListMetadata.robots).toEqual({ index: false, follow: false });
+  });
+
+  it("the sitemap carries exactly the browse routes at zero entries", () => {
     const urls = sitemap().map((entry) => entry.url);
-    expect(urls.some((url) => url.includes("/store"))).toBe(false);
+    const storeUrls = urls.filter((url) => url.includes("/store")).sort();
+    // The index and the two shelf routes are in; /store/enquiry-list
+    // stays out, and the /store/[slug] generation rule emits nothing
+    // while the catalogue holds no visible store entries — the rule
+    // takes effect when entries exist.
+    expect(storeUrls).toEqual([
+      "https://haciensolutions.com/store",
+      "https://haciensolutions.com/store/products",
+      "https://haciensolutions.com/store/subscriptions",
+    ]);
+  });
+});
+
+describe("zero-entry audit (Slice 4 shell launch, Decision 5)", () => {
+  it("the served set — the static data file, this era — holds zero store entries", () => {
+    // The catalogue-data audit over the served set, run at launch:
+    // nothing carries a shelf, so nothing is priced and there is
+    // nothing to revalidate. Products join later only through the
+    // readiness gate (plan §4, Slice 4).
+    expect(storeCatalogue(catalogueProducts)).toEqual([]);
+    expect(visibleStoreProducts()).toEqual([]);
   });
 });
 

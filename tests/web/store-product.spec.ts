@@ -125,10 +125,10 @@ describe("store product template spec (Slice 2)", () => {
     expect(names).toEqual(["StoreProductDetail", "CTABand"]);
   });
 
-  it("carries noindex metadata until launch (G4)", () => {
+  it("carries indexable metadata since the Slice 4 launch (G4, as launched)", () => {
     const metadata = buildStoreProductMetadata(firmProduct);
     expect(metadata.title).toBe("Fixture Firm Laptop");
-    expect(metadata.robots).toEqual({ index: false, follow: false });
+    expect(metadata.robots).toBeUndefined();
     expect(metadata.alternates?.canonical).toContain("/store/fixture-firm-laptop");
   });
 });

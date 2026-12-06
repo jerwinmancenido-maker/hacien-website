@@ -550,6 +550,7 @@ describe("CMS read layer", () => {
         title: "Header navigation",
         links: [
           { label: "Products", href: "/products" },
+          { label: "Store", href: "/store" },
           { label: "Services", href: "/solutions" },
           { label: "Request Quote", href: "/quote" },
         ],
@@ -920,6 +921,7 @@ describe("CMS read layer", () => {
         title: "Header navigation",
         links: [
           { label: "Products", href: "/products" },
+          { label: "Store", href: "/store" },
           { label: "Services", href: "/solutions" },
           { label: "Request Quote", href: "/quote" },
         ],
@@ -931,6 +933,7 @@ describe("CMS read layer", () => {
     const source = `const navigationContent = {\n  header: {\n    primaryItems: [\n      { href: \"/old\", label: \"Old\" },\n    ],\n    accessAction: { href: \"/old-access\", label: \"Old Access\" },\n    quoteAction: { href: \"/old-quote\", label: \"Old Quote\" },\n  },\n};\n`;
     const nextSource = applyCmsDraftToSource(source, plan);
 
+    expect(nextSource).toContain('{ href: "/store", label: "Store" },');
     expect(nextSource).toContain('{ href: "/solutions", label: "Services" },');
     expect(nextSource).not.toContain("accessAction");
     expect(nextSource).toContain('quoteAction: { href: "/quote", label: "Request Quote" },');
@@ -951,6 +954,7 @@ describe("CMS read layer", () => {
     expect(plan.applySupported).toBe(true);
     expect(plan.errors).toEqual([]);
     expect(nextSource).toContain('{ href: "/products", label: "Products" },');
+    expect(nextSource).toContain('{ href: "/store", label: "Store" },');
     expect(nextSource).toContain('{ href: "/solutions", label: "Services" },');
     expect(nextSource).toContain('quoteAction: { href: "/quote", label: "Request a Quote" },');
   });
@@ -974,7 +978,7 @@ describe("CMS read layer", () => {
 
     expect(plan.applySupported).toBe(false);
     expect(plan.errors).toContain(
-      "Header navigation apply requires 3 links: the current primary links and a quote action.",
+      "Header navigation apply requires 4 links: the current primary links and a quote action.",
     );
   });
 

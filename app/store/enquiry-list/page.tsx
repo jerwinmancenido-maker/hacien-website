@@ -8,9 +8,11 @@ import { buildEnquiryListSpec } from "@/lib/store/specs/store";
  * The enquiry-list page (Online Store Phase 0, Slice 3). A static
  * sibling of `/store/[slug]`, so this route — not the template —
  * answers `/store/enquiry-list`; the slug stays reserved for it
- * (pinned in the catalogue specs). Like every store route it carries
- * `noindex` and stays out of the sitemap until the Slice 4 launch
- * (amendment G4). The cart surface itself is the EnquiryCart catalog
+ * (pinned in the catalogue specs). This route KEEPS `noindex` and
+ * stays out of the sitemap after the Slice 4 launch — a personal
+ * utility page, mirroring /track's settled posture — while the browse
+ * routes' `noindex` lifted at launch (amendment G4). The cart surface
+ * itself is the EnquiryCart catalog
  * component, reading the client-owned lists through the
  * EnquiryListProvider mounted in the root layout.
  */

@@ -158,18 +158,17 @@ export function buildStoreProductSpec(product: StoreProduct): SurfaceSpec {
 
 /**
  * The template's metadata, built as data so the route stays a thin
- * resolve-or-404 wrapper — and so the `noindex` posture (amendment G4)
- * is pinnable without a live catalogue entry.
+ * resolve-or-404 wrapper. Since the Slice 4 shell launch the template
+ * carries no `noindex` (the pre-launch posture, amendment G4, lifted);
+ * a visible entry is indexable and joins the sitemap through the
+ * generation rule in app/sitemap.ts.
  */
 export function buildStoreProductMetadata(product: StoreProduct): Metadata {
-  return {
-    ...buildPageMetadata({
-      title: product.name,
-      description: product.shortDescription,
-      path: `/store/${product.slug}`,
-    }),
-    robots: { index: false, follow: false },
-  };
+  return buildPageMetadata({
+    title: product.name,
+    description: product.shortDescription,
+    path: `/store/${product.slug}`,
+  });
 }
 
 /** One shelf's listing page (`/store/products` or `/store/subscriptions`). */
