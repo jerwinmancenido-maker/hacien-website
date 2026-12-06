@@ -5,15 +5,27 @@
  *  availability never leave this file.
  */
 
-import { products } from "@/data/products";
+import { isLegacyCatalogueEntry, products, type Product } from "@/data/products";
 import type { ChatCatalogueEntry } from "@/lib/ai/chat-product-cards";
 
-export function staticChatCatalogue(): ChatCatalogueEntry[] {
-  return products.map((product) => ({
+/**
+ * The chat's selection rule, pinned by the Slice 0 census (Online Store
+ * Phase 0, build plan §4/§6): legacy entries only. Store SKUs (any entry
+ * carrying a `shelf`, `hidden` ones included) never surface as chat cards
+ * in Phase 0 — the store is their only surfacing surface until a later
+ * phase deliberately includes them, so a priced SKU can never appear in a
+ * card by accident when staff add catalogue data.
+ */
+export function chatCatalogueFromProducts(list: readonly Product[]): ChatCatalogueEntry[] {
+  return list.filter(isLegacyCatalogueEntry).map((product) => ({
     id: product.id,
     slug: product.slug,
     name: product.name,
   }));
+}
+
+export function staticChatCatalogue(): ChatCatalogueEntry[] {
+  return chatCatalogueFromProducts(products);
 }
 
 export function catalogueEntriesFromErpItems(items: unknown): ChatCatalogueEntry[] {

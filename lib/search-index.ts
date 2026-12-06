@@ -1,4 +1,4 @@
-import { categories, products } from "@/data/products";
+import { categories, isLegacyCatalogueEntry, products, type Product } from "@/data/products";
 import { solutions } from "@/data/solutions";
 import { insights } from "@/data/insights";
 
@@ -29,11 +29,17 @@ function uniqueKeywords(values: Array<string | undefined | null>): string[] {
   return out;
 }
 
-export function buildSearchIndex(): SearchIndexItem[] {
-  const productItems: SearchIndexItem[] = products.map((product) => ({
+/**
+ * Product search items, pinned by the Slice 0 census (Online Store Phase 0,
+ * build plan §4/§6): legacy entries only. Items link to legacy /products
+ * URLs, which store SKUs do not have — so every shelf-carrying entry
+ * (`hidden` ones included) is excluded from the on-site search index.
+ */
+export function productSearchItems(list: readonly Product[]): SearchIndexItem[] {
+  return list.filter(isLegacyCatalogueEntry).map((product) => ({
     title: product.name,
     href: `/products/${product.categorySlug}/${product.slug}`,
-    group: "Products",
+    group: "Products" as const,
     summary: product.shortDescription,
     keywords: uniqueKeywords([
       product.slug,
@@ -44,6 +50,10 @@ export function buildSearchIndex(): SearchIndexItem[] {
       product.sku,
     ]),
   }));
+}
+
+export function buildSearchIndex(): SearchIndexItem[] {
+  const productItems: SearchIndexItem[] = productSearchItems(products);
 
   const categoryItems: SearchIndexItem[] = categories.map((category) => ({
     title: category.name,
