@@ -21,7 +21,7 @@ import {
   type StoreShelf,
 } from "@/data/products";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
-import { storeProductsForShelf } from "@/lib/store/catalogue";
+import { storeProductsForShelf, visibleStoreProducts } from "@/lib/store/catalogue";
 import type { SurfaceSpec } from "@/lib/store/spec";
 
 const PRODUCTS_RULES: readonly string[] = [
@@ -81,15 +81,22 @@ const STORE_WIDE_RULES: readonly string[] = [
 
 /**
  * The homepage store section (Slice 4, the shell launch): the section
- * heading, the store's honest empty-state/rules block, and the
- * quotation band — mounted into the existing homepage, which is not
- * otherwise converted (Decision C). At zero entries NO ProductGrid is
- * rendered: the block states plainly that nothing is listed yet. Its
- * copy announces the store and routes visitors to /store and the
- * enquiry route; it promises no prices and no products that do not
+ * heading, the store block, and the quotation band — mounted into the
+ * existing homepage, which is not otherwise converted (Decision C). The
+ * block is data-driven, like every other store surface: it branches on
+ * the visible catalogue through the selectors, so at zero entries it is
+ * the store's honest empty-state/rules block and NO ProductGrid is
+ * rendered — the block states plainly that nothing is listed yet. Once
+ * visible entries exist the block is the ProductGrid over them (plan
+ * §2), so the section can never claim an empty store over a populated
+ * one. Its copy announces the store and routes visitors to /store and
+ * the enquiry route; it promises no prices and no products that do not
  * exist yet.
  */
-export function buildHomeStoreSectionSpec(): SurfaceSpec {
+export function buildHomeStoreSectionSpec(
+  list: readonly Product[] = catalogueProducts,
+): SurfaceSpec {
+  const entries = visibleStoreProducts(list);
   return {
     surface: "home-store-section",
     components: [
@@ -102,19 +109,28 @@ export function buildHomeStoreSectionSpec(): SurfaceSpec {
             "Our store is where priced products and software plans are listed as the catalogue is published. Everything is sourced per order, and anything can be requested as a formal quotation.",
         },
       },
-      {
-        name: "StoreEmptyState",
-        properties: {
-          rules: STORE_WIDE_RULES,
-          emptyHeading: "No products are listed yet",
-          emptyText:
-            "The first priced products and plans will appear in the store as the catalogue is published. Until then, the full range is in the catalogue — browse it, or send us your list and we will prepare a quotation.",
-          links: [
-            { href: "/store", label: "Visit the store", primary: true },
-            { href: "/products", label: "Browse the full catalogue" },
-          ],
-        },
-      },
+      ...(entries.length > 0
+        ? [
+            {
+              name: "ProductGrid",
+              properties: { products: entries },
+            },
+          ]
+        : [
+            {
+              name: "StoreEmptyState",
+              properties: {
+                rules: STORE_WIDE_RULES,
+                emptyHeading: "No products are listed yet",
+                emptyText:
+                  "The first priced products and plans will appear in the store as the catalogue is published. Until then, the full range is in the catalogue — browse it, or send us your list and we will prepare a quotation.",
+                links: [
+                  { href: "/store", label: "Visit the store", primary: true },
+                  { href: "/products", label: "Browse the full catalogue" },
+                ],
+              },
+            },
+          ]),
       {
         name: "CTABand",
         properties: {

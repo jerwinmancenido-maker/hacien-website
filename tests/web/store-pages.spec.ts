@@ -279,15 +279,21 @@ describe("store routes at the Slice 4 shell launch (G4, as launched)", () => {
 describe("homepage store section (Slice 4)", () => {
   it("the section spec validates against the catalog", () => {
     expect(validateSpec(buildHomeStoreSectionSpec())).toEqual([]);
+    expect(validateSpec(buildHomeStoreSectionSpec(FIXTURES))).toEqual([]);
   });
 
   it("the spec is heading + empty-state block + band — no ProductGrid at zero entries", () => {
-    const names = buildHomeStoreSectionSpec().components.map((node) => node.name);
+    const names = buildHomeStoreSectionSpec([]).components.map((node) => node.name);
     expect(names).toEqual(["SectionHeading", "StoreEmptyState", "CTABand"]);
   });
 
+  it("with entries the spec is heading + ProductGrid + band (plan §2)", () => {
+    const names = buildHomeStoreSectionSpec(FIXTURES).components.map((node) => node.name);
+    expect(names).toEqual(["SectionHeading", "ProductGrid", "CTABand"]);
+  });
+
   it("renders the store's honest empty state and the routes out", () => {
-    const html = render(buildHomeStoreSectionSpec());
+    const html = render(buildHomeStoreSectionSpec([legacyEntry]));
     expect(html).toContain("The HACIEN store");
     expect(html).toContain("No products are listed yet");
     expect(html).toContain("A firm price is the exact selling price for the item.");
@@ -299,6 +305,17 @@ describe("homepage store section (Slice 4)", () => {
     for (const legacy of legacyProducts.slice(0, 5)) {
       expect(html).not.toContain(legacy.name);
     }
+  });
+
+  it("with entries the grid renders the visible entries and the empty copy goes", () => {
+    const html = render(buildHomeStoreSectionSpec(FIXTURES));
+    expect(html).toContain("Fixture Firm Laptop");
+    expect(html).toContain("Fixture Office Plan");
+    // The zero-entry claim must not survive into a populated store.
+    expect(html).not.toContain("No products are listed yet");
+    // Hidden and legacy entries never reach the grid.
+    expect(html).not.toContain("Fixture Hidden Item");
+    expect(html).not.toContain("Fixture Legacy Entry");
   });
 
   it("the section copy carries no prepaid or checkout wording (G14 sweep)", () => {
