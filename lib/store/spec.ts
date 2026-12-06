@@ -54,6 +54,39 @@ export const BANNED_SPEC_KEYS: readonly string[] = [
   "opacity",
   "display",
   "position",
+  // The camelCase CSS property names (stored lowercase — matching is
+  // case-insensitive): per-side spacing, flex/grid, and box properties a
+  // spec could otherwise smuggle in one key at a time.
+  "margintop",
+  "marginbottom",
+  "marginleft",
+  "marginright",
+  "paddingtop",
+  "paddingbottom",
+  "paddingleft",
+  "paddingright",
+  "gap",
+  "rowgap",
+  "columngap",
+  "lineheight",
+  "letterspacing",
+  "textalign",
+  "zindex",
+  "flexdirection",
+  "justifycontent",
+  "alignitems",
+  "float",
+  "borderwidth",
+  "bordercolor",
+  "minwidth",
+  "maxwidth",
+  "minheight",
+  "maxheight",
+  "top",
+  "left",
+  "right",
+  "bottom",
+  "overflow",
 ];
 
 function findBannedKeys(value: unknown, path: string, errors: string[]): void {
@@ -84,6 +117,10 @@ export function validateSpec(spec: SurfaceSpec): string[] {
     return errors;
   }
   spec.components.forEach((node, index) => {
+    if (!node || typeof node !== "object") {
+      errors.push(`component ${index}: node is not an object`);
+      return;
+    }
     const entry = A2UI_CATALOG[node.name];
     if (!entry) {
       errors.push(`component ${index}: "${node.name}" is not in the A2UI catalog`);

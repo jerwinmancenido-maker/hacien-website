@@ -109,6 +109,34 @@ describe("validateSpec", () => {
     expect(errors.some((error) => error.toLowerCase().includes("classname"))).toBe(true);
   });
 
+  it("fails a spec carrying a camelCase styling key nested in an array element (rule 3)", () => {
+    const errors = validateSpec({
+      surface: "bad",
+      components: [
+        {
+          name: "PageHero",
+          properties: {
+            eyebrow: "x",
+            title: "x",
+            description: "x",
+            image: "datacenter",
+            primaryAction: { href: "/quote", label: "Quote" },
+            highlights: [{ label: "a", text: "b", marginTop: 12 }],
+          },
+        },
+      ],
+    });
+    expect(errors.some((error) => error.toLowerCase().includes("margintop"))).toBe(true);
+  });
+
+  it("returns an error entry for a null component node instead of throwing", () => {
+    const spec = {
+      surface: "bad",
+      components: [null],
+    } as unknown as SurfaceSpec;
+    expect(validateSpec(spec).length).toBeGreaterThan(0);
+  });
+
   it("fails a spec carrying a banned key on the spec object itself (rule 3)", () => {
     const spec = {
       surface: "bad",
