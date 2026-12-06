@@ -939,6 +939,7 @@ describe("CHATFIX-002 walks", () => {
         },
         // The unclear item is asked about, not guessed into need: after this
         // turn need still carries only the three quantified items.
+        expectReady: false,
         expectNeedItems: 3,
       },
       {
