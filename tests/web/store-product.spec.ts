@@ -6,9 +6,14 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import StoreProductPage, { generateMetadata } from "@/app/store/[slug]/page";
+import StoreProductPage, {
+  dynamicParams,
+  generateMetadata,
+  generateStaticParams,
+} from "@/app/store/[slug]/page";
 import { SpecRenderer } from "@/components/SpecRenderer";
 import { products as legacyProducts, type StoreProduct } from "@/data/products";
+import { getVisibleStoreProductBySlug } from "@/lib/store/catalogue";
 import { validateSpec, type SurfaceSpec } from "@/lib/store/spec";
 import { buildStoreProductMetadata, buildStoreProductSpec } from "@/lib/store/specs/store";
 
@@ -208,6 +213,21 @@ describe("the /store/[slug] route (G17)", () => {
     await expect(
       StoreProductPage({ params: Promise.resolve({ slug: legacySlug }) }),
     ).rejects.toMatchObject(NOT_FOUND);
+  });
+
+  it("the 404 is enforced at the router — static params, dynamicParams off", () => {
+    // A merely dynamic route streams the app's loading shell first and
+    // answers 200 with the not-found UI inside (a soft 404 — caught by
+    // the Slice 2 live check). With the visible slugs as static params
+    // and dynamicParams off, any other slug is a router-level 404.
+    expect(dynamicParams).toBe(false);
+    // Every static param resolves through the visibility selector
+    // against the real catalogue (an empty list today — no store
+    // entries are published yet — and exactly the visible slugs once
+    // data lands).
+    for (const param of generateStaticParams()) {
+      expect(getVisibleStoreProductBySlug(param.slug)).toBeDefined();
+    }
   });
 });
 
