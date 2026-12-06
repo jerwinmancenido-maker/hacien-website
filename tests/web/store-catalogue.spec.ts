@@ -1,0 +1,216 @@
+import { describe, expect, it } from "vitest";
+
+import type { Product } from "@/data/products";
+import {
+  canAddToEnquiryList,
+  displayPrice,
+  getVisibleStoreProductBySlug,
+  isStoreProduct,
+  storeCatalogue,
+  storeProductsForShelf,
+  visibleStoreProducts,
+} from "@/lib/store/catalogue";
+import { Price } from "@/lib/store/price";
+
+/** Fixture factory: a legacy catalogue entry by default; store entries are
+ *  built by overriding the Decision A fields. Fixtures only — the real
+ *  catalogue carries no store entries in Phase 0 Slice 0. */
+function makeProduct(overrides: Partial<Product> = {}): Product {
+  return {
+    id: "TST-001",
+    slug: "test-item",
+    categorySlug: "computers-laptops",
+    name: "Test Item",
+    shortDescription: "Short description.",
+    longDescription: "Long description.",
+    specs: [],
+    technicalSpecs: [],
+    procurementNotes: "Procurement notes.",
+    unit: "unit",
+    availability: "For quotation",
+    purchaseMode: "rfq",
+    currency: "PHP",
+    fulfillmentType: "manual",
+    inventoryPolicy: "rfq_required",
+    ...overrides,
+  };
+}
+
+function makeStoreProduct(overrides: Partial<Product> = {}): Product {
+  return makeProduct({
+    id: "TST-SKU-001",
+    slug: "test-store-item",
+    sku: "TST-SKU-001",
+    shelf: "products",
+    priceState: "firm",
+    availability: "orderable",
+    priceCents: 123450,
+    specSource: "supplier list A",
+    ...overrides,
+  });
+}
+
+describe("Price", () => {
+  it("formats centavos-exact peso strings with no float drift", () => {
+    expect(Price.fromCentavos(0).format()).toBe("₱0.00");
+    expect(Price.fromCentavos(5).format()).toBe("₱0.05");
+    expect(Price.fromCentavos(50).format()).toBe("₱0.50");
+    expect(Price.fromCentavos(999).format()).toBe("₱9.99");
+    expect(Price.fromCentavos(123450).format()).toBe("₱1,234.50");
+    expect(Price.fromCentavos(100000000).format()).toBe("₱1,000,000.00");
+    expect(Price.fromCentavos(50_000_00).format()).toBe("₱50,000.00");
+  });
+
+  it("keeps the centavos and currency on the value", () => {
+    const price = Price.fromCentavos(250);
+    expect(price.centavos).toBe(250);
+    expect(price.currency).toBe("PHP");
+    expect(price.equals(Price.fromCentavos(250))).toBe(true);
+    expect(price.equals(Price.fromCentavos(251))).toBe(false);
+  });
+
+  it("rejects non-integer and negative centavos", () => {
+    expect(() => Price.fromCentavos(10.5)).toThrow();
+    expect(() => Price.fromCentavos(-1)).toThrow();
+    expect(() => Price.fromCentavos(Number.NaN)).toThrow();
+  });
+});
+
+describe("isStoreProduct", () => {
+  it("accepts a complete store entry", () => {
+    expect(isStoreProduct(makeStoreProduct())).toBe(true);
+    expect(isStoreProduct(makeStoreProduct({ shelf: "subscriptions" }))).toBe(true);
+  });
+
+  it("rejects legacy entries and incomplete shelf entries", () => {
+    expect(isStoreProduct(makeProduct())).toBe(false);
+    // Shelf without the required companions is not a store entry: it must
+    // render nowhere until the data is completed (Slice 4 audit catches it).
+    expect(isStoreProduct(makeProduct({ shelf: "products" }))).toBe(false);
+    expect(
+      isStoreProduct(makeProduct({ shelf: "products", priceState: "firm" })),
+    ).toBe(false);
+    expect(
+      isStoreProduct(
+        makeProduct({
+          shelf: "products",
+          priceState: "firm",
+          availability: "For quotation",
+        }),
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("store selectors", () => {
+  const legacy = makeProduct();
+  const firm = makeStoreProduct();
+  const plan = makeStoreProduct({
+    id: "TST-SKU-002",
+    slug: "test-plan",
+    shelf: "subscriptions",
+    billingShape: "fixed",
+  });
+  const hidden = makeStoreProduct({
+    id: "TST-SKU-003",
+    slug: "test-hidden",
+    availability: "hidden",
+  });
+  const incomplete = makeProduct({ id: "TST-BAD", slug: "test-bad", shelf: "products" });
+  const list: Product[] = [legacy, firm, plan, hidden, incomplete];
+
+  it("storeCatalogue returns only complete shelf entries, hidden included", () => {
+    expect(storeCatalogue(list).map((entry) => entry.slug)).toEqual([
+      "test-store-item",
+      "test-plan",
+      "test-hidden",
+    ]);
+  });
+
+  it("visibleStoreProducts excludes hidden entries", () => {
+    expect(visibleStoreProducts(list).map((entry) => entry.slug)).toEqual([
+      "test-store-item",
+      "test-plan",
+    ]);
+  });
+
+  it("storeProductsForShelf partitions by shelf and stays visible-only", () => {
+    expect(storeProductsForShelf("products", list).map((entry) => entry.slug)).toEqual([
+      "test-store-item",
+    ]);
+    expect(
+      storeProductsForShelf("subscriptions", list).map((entry) => entry.slug),
+    ).toEqual(["test-plan"]);
+  });
+
+  it("getVisibleStoreProductBySlug finds visible entries only", () => {
+    expect(getVisibleStoreProductBySlug("test-store-item", list)?.slug).toBe(
+      "test-store-item",
+    );
+    expect(getVisibleStoreProductBySlug("test-hidden", list)).toBeUndefined();
+    expect(getVisibleStoreProductBySlug("test-item", list)).toBeUndefined();
+    expect(getVisibleStoreProductBySlug("no-such-slug", list)).toBeUndefined();
+  });
+});
+
+describe("canAddToEnquiryList — the Decision D button rule", () => {
+  it("allows only firm + orderable + fixed-shape store entries", () => {
+    expect(canAddToEnquiryList(makeStoreProduct())).toBe(true);
+    expect(
+      canAddToEnquiryList(makeStoreProduct({ shelf: "subscriptions", billingShape: "fixed" })),
+    ).toBe(true);
+  });
+
+  it("refuses consumption items at the selector level, whatever their priceState", () => {
+    expect(canAddToEnquiryList(makeStoreProduct({ billingShape: "consumption" }))).toBe(false);
+    expect(
+      canAddToEnquiryList(
+        makeStoreProduct({ billingShape: "consumption", priceState: "on-quotation" }),
+      ),
+    ).toBe(false);
+  });
+
+  it("refuses quote-only and hidden entries (most restrictive wins)", () => {
+    expect(canAddToEnquiryList(makeStoreProduct({ availability: "quote-only" }))).toBe(false);
+    expect(canAddToEnquiryList(makeStoreProduct({ availability: "hidden" }))).toBe(false);
+  });
+
+  it("refuses indicative and on-quotation entries — no button, quotation route only", () => {
+    expect(canAddToEnquiryList(makeStoreProduct({ priceState: "indicative" }))).toBe(false);
+    expect(
+      canAddToEnquiryList(makeStoreProduct({ priceState: "on-quotation", priceCents: undefined })),
+    ).toBe(false);
+  });
+
+  it("refuses legacy entries", () => {
+    expect(canAddToEnquiryList(makeProduct({ priceCents: 100 }))).toBe(false);
+  });
+});
+
+describe("displayPrice — the Decision D price-presence rule", () => {
+  it("returns the Price for firm and indicative entries", () => {
+    expect(displayPrice(makeStoreProduct())?.centavos).toBe(123450);
+    expect(displayPrice(makeStoreProduct({ priceState: "indicative" }))?.centavos).toBe(123450);
+  });
+
+  it("still shows the price for a quote-only entry (price treatment renders; only the button goes)", () => {
+    expect(displayPrice(makeStoreProduct({ availability: "quote-only" }))?.centavos).toBe(123450);
+  });
+
+  it("returns null for hidden entries", () => {
+    expect(displayPrice(makeStoreProduct({ availability: "hidden" }))).toBeNull();
+  });
+
+  it("returns null for on-quotation entries even if a price is stored", () => {
+    expect(displayPrice(makeStoreProduct({ priceState: "on-quotation" }))).toBeNull();
+  });
+
+  it("returns null for consumption entries even if a price is stored", () => {
+    expect(displayPrice(makeStoreProduct({ billingShape: "consumption" }))).toBeNull();
+  });
+
+  it("returns null when no price is stored and for legacy entries", () => {
+    expect(displayPrice(makeStoreProduct({ priceCents: undefined }))).toBeNull();
+    expect(displayPrice(makeProduct({ priceCents: 100 }))).toBeNull();
+  });
+});
