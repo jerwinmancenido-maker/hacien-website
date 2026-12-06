@@ -74,11 +74,13 @@ export function CartLine({ resolved }: { resolved: ResolvedEnquiryLine }) {
           </Link>
         </div>
       ) : shelf === "subscriptions" ? (
-        <p className="mt-3 text-sm leading-6 text-grey-700">
-          {line.term ? `Term: ${line.term}` : ""}
-          {line.term && line.seats !== undefined ? " · " : ""}
-          {line.seats !== undefined ? `Seats: ${line.seats}` : ""}
-        </p>
+        line.term || line.seats !== undefined ? (
+          <p className="mt-3 text-sm leading-6 text-grey-700">
+            {line.term ? `Term: ${line.term}` : ""}
+            {line.term && line.seats !== undefined ? " · " : ""}
+            {line.seats !== undefined ? `Seats: ${line.seats}` : ""}
+          </p>
+        ) : null
       ) : (
         <div className="mt-3 flex items-center gap-3">
           <span className="text-sm font-medium text-ink" id={`qty-label-${product.slug}`}>

@@ -54,7 +54,8 @@ interface EnquiryListContextValue {
   clearList: (shelf: StoreShelf) => void;
   /** The stored line for an entry, if one is on its shelf's list. */
   lineFor: (shelf: StoreShelf, slug: string, term?: string) => StoredEnquiryLine | undefined;
-  /** Total stored lines on a shelf (ready + stale, before drops). */
+  /** Lines on a shelf after resolution (ready + stale); lines dropped
+   *  at resolution are not counted. */
   countFor: (shelf: StoreShelf) => number;
 }
 
