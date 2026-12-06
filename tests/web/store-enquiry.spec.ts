@@ -302,6 +302,46 @@ describe("resolveEnquiryLists (stale-line behaviour)", () => {
     ]);
     expect(consumption.subscriptions[0].state).toBe("stale");
   });
+
+  it("leaves a plan line stale when its stored term is no longer offered", () => {
+    const resolved = resolveEnquiryLists(
+      { products: [], subscriptions: [{ slug: "test-plan", term: "Weekly", seats: 10 }] },
+      [makePlan()],
+    );
+    expect(resolved.subscriptions).toHaveLength(1);
+    expect(resolved.subscriptions[0].state).toBe("stale");
+    expect(resolved.dropped).toBe(0);
+  });
+
+  it("leaves a plan line stale when its seats fall outside the plan's current seat rule", () => {
+    // The fixture plan's rule is min 5, max 50, step 5: 55 is above the
+    // maximum, 3 is below the minimum, 12 is off-step.
+    for (const seats of [55, 3, 12]) {
+      const resolved = resolveEnquiryLists(
+        { products: [], subscriptions: [{ slug: "test-plan", term: "Annual", seats }] },
+        [makePlan()],
+      );
+      expect(resolved.subscriptions[0].state, `seats ${seats}`).toBe("stale");
+    }
+  });
+
+  it("keeps a plan line ready when its term and seats still fit the plan's rules", () => {
+    const resolved = resolveEnquiryLists(
+      { products: [], subscriptions: [{ slug: "test-plan", term: "Monthly", seats: 5 }] },
+      [makePlan()],
+    );
+    expect(resolved.subscriptions[0].state).toBe("ready");
+  });
+
+  it("does not stale a line for a term/seats rule the plan does not declare", () => {
+    const ruleFree = makePlan({ termOptions: undefined, seats: undefined });
+    const resolved = resolveEnquiryLists(
+      { products: [], subscriptions: [{ slug: "test-plan", term: "Decade", seats: 999 }] },
+      [ruleFree],
+    );
+    expect(resolved.subscriptions).toHaveLength(1);
+    expect(resolved.subscriptions[0].state).toBe("ready");
+  });
 });
 
 describe("buildEnquirySubmission", () => {

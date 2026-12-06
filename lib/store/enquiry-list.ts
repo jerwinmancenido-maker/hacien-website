@@ -21,6 +21,10 @@
  *   quote-only, indicative, on-quotation, or consumption-billed)
  *   leaves the line visible but STALE — unsubmittable, excluded from
  *   the payload, with the quotation route offered instead (§6);
+ * - a plan line whose recorded term the plan no longer offers, or
+ *   whose seats fall outside the plan's current seat rule, likewise
+ *   resolves STALE — stored choices are re-validated against the
+ *   current catalogue, never submitted verbatim;
  * - anything else is a ready line.
  *
  * The add rule itself is Decision B's selector (`canAddToEnquiryList`):
@@ -245,9 +249,44 @@ export function clearEnquiryList(lists: EnquiryLists, shelf: StoreShelf): Enquir
 }
 
 /**
+ * Whether a stored plan line's chosen term/seats still fit the plan's
+ * CURRENT rules: a term the plan no longer offers, or a seat count
+ * outside the plan's seat rule (below the minimum, above the maximum,
+ * off-step), means the recorded choices no longer describe something
+ * the plan sells. Only values the line carries are checked, and only
+ * against rules the plan declares — a plan with no term options or no
+ * seat rule stales nothing here.
+ */
+function planChoicesStillFit(line: StoredEnquiryLine, product: StoreProduct): boolean {
+  if (
+    line.term !== undefined &&
+    product.termOptions !== undefined &&
+    product.termOptions.length > 0 &&
+    !product.termOptions.includes(line.term)
+  ) {
+    return false;
+  }
+  if (line.seats !== undefined && product.seats !== undefined) {
+    const rule = product.seats;
+    if (line.seats < rule.min) return false;
+    if (rule.max !== undefined && line.seats > rule.max) return false;
+    if (
+      Number.isInteger(rule.step) &&
+      rule.step > 0 &&
+      (line.seats - rule.min) % rule.step !== 0
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * Resolve stored lines against the current catalogue: hidden, removed,
  * malformed, and shelf-moved entries drop their lines; visible but
- * unaddable entries resolve as stale; the rest are ready.
+ * unaddable entries resolve as stale; a plan line whose recorded
+ * term/seats no longer fit the plan's current rules resolves as stale
+ * too; the rest are ready.
  */
 export function resolveEnquiryLists(
   lists: EnquiryLists,
@@ -271,11 +310,14 @@ export function resolveEnquiryLists(
         dropped += 1;
         continue;
       }
+      const ready =
+        canAddToEnquiryList(entry) &&
+        (shelf !== "subscriptions" || planChoicesStillFit(line, entry));
       resolved.push({
         shelf,
         line,
         product: entry,
-        state: canAddToEnquiryList(entry) ? "ready" : "stale",
+        state: ready ? "ready" : "stale",
       });
     }
     return resolved;
