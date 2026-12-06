@@ -10,7 +10,10 @@
  * PriceBlock for the price treatment, TermSelector for Shelf-2 terms,
  * the published warranty/delivery lines and the sourced-per-order line
  * on Shelf 1 (rev 4 §2), and the standing Request a quotation route on
- * every page.
+ * every page. The interactive cluster (PriceBlock + the bound
+ * TermSelector + the seats stepper) is composed by StoreProductActions
+ * so the chosen term and seats land on the visitor's enquiry line
+ * (Slice 3).
  *
  * The entry arrives already resolved through the visibility selectors,
  * so everything here is a complete, visible store entry.
@@ -19,8 +22,7 @@
 import Link from "next/link";
 
 import { getCategory, type StoreProduct } from "@/data/products";
-import { PriceBlock } from "@/components/PriceBlock";
-import { TermSelector } from "@/components/TermSelector";
+import { StoreProductActions } from "@/components/StoreProductActions";
 
 /**
  * The Shelf-1 terms lines, worded from the published terms: sourcing
@@ -104,15 +106,7 @@ export function StoreProductDetail({ product }: { product: StoreProduct }) {
             ) : null}
             <p className="mt-4 text-base leading-7 text-grey-600">{product.longDescription}</p>
 
-            <div className="mt-6">
-              <PriceBlock product={product} />
-            </div>
-
-            {isSubscriptions && product.termOptions && product.termOptions.length > 1 ? (
-              <div className="mt-5">
-                <TermSelector termOptions={product.termOptions} />
-              </div>
-            ) : null}
+            <StoreProductActions product={product} />
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Link

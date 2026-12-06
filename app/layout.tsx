@@ -10,6 +10,7 @@ import { isValidGaId } from "@/lib/ga4";
 import { JsonLd } from "@/components/JsonLd";
 import { localBusinessJsonLd, organizationJsonLd } from "@/lib/seo/json-ld";
 import { GlobalCinematicBackdrop } from "@/components/GlobalCinematicBackdrop";
+import { EnquiryListProvider } from "@/components/EnquiryListProvider";
 import { QuoteCartProvider } from "@/components/QuoteCartProvider";
 import { LenisProvider } from "@/components/motion/LenisProvider";
 import { companyContact, founderLine } from "@/data/companyContact";
@@ -120,6 +121,7 @@ gtag('config', '${gaId}', {
         ) : null}
         <LenisProvider>
           <QuoteCartProvider>
+            <EnquiryListProvider>
             <GlobalCinematicBackdrop />
             <Header />
             <main id="content" tabIndex={-1}>{children}</main>
@@ -142,6 +144,7 @@ gtag('config', '${gaId}', {
             <HideOnCardPages>
               <div aria-hidden="true" className="h-20 bg-[#060F23]" />
             </HideOnCardPages>
+            </EnquiryListProvider>
           </QuoteCartProvider>
         </LenisProvider>
       </body>
