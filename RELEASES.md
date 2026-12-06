@@ -2,6 +2,20 @@
 
 One entry per live deploy, newest first. Every deploy ships under a version with a note (Jerwin's rule, 2026-12-01).
 
+## v9.4 — 2026-12-06
+- PRs: #122 "fix(deps): bump minimatch 11.0.8 to 11.0.10 (GHSA-3924-r96c-gp9w)" (PR head 3225cbd02435cdb17523f02f3ef7243a72874fb9; squash-merged as 136791e94c937daace857a45595155c1290790b5) · #123 "fix(security): classify IPv4-mapped/compatible IPv6 and CGNAT as private in SSRF guard (#1671)" (PR head cd208bc892ecdedbd2b59e5300eda6848a35291c; squash-merged as 194401ed4314a35013b90f759acbd9ee945a94fd) · #124 "fix(security): track limiter evicts only expired entries, fails closed at cap (#1672)" (PR head 0a8769976e4eea0997310a6b5c8c66aa6db257e1; squash-merged as 92af72541e6944a5af5ca8164a97d7f082d12077)
+- Head (main): 92af72541e6944a5af5ca8164a97d7f082d12077
+- Deployed: the commit first became the Current deployment on 2026-12-06 02:41 PHT via Git auto-deployment (Hostinger deployment 01a24780-a670-702a-ab66-221a6345ad26, started 02:39:03 PHT); confirmed redeploy on Jerwin's go later the same day — Hostinger deployment 01a24a71-508c-7288-8dd9-c94c71d6b993, started 16:21:09 PHT, completed 16:23 PHT, Completed + Current, build log clean (manual hPanel Git deploy)
+- Auto-deployment note: hPanel showed "Auto-deployment is on" during this deploy, contrary to the OFF state set on 2026-12-01 and verified at the v9.2 and v9.3 deploys. When it was switched back on is unknown; the toggle was left exactly as found and the state reported to Jerwin with this release.
+- Added: none
+- Changed: none (no visible site changes — all three fixes are internal security hardening)
+- Fixed: (1) SSRF — the company-lookup address check now unwraps IPv4-mapped and IPv4-compatible IPv6 spellings and covers CGNAT 100.64.0.0/10, via a new address value object (lib/security/ip-address.ts); (2) track rate limiter — eviction now removes only expired entries, so a flood of fresh keys can no longer reset an exhausted allowance; at cap the new key is refused instead; (3) minimatch 11.0.8 → 11.0.10 in package-lock.json (GHSA-3924-r96c-gp9w; dev-only dependency — production audit 0 vulnerabilities before and after)
+- Removed: none
+- Review Board: run 126 — findings #1671 (SSRF), #1672 (track limiter), #1673 (minimatch) all closed FIXED
+- Release gate: full gate at the exact shipping head (lint 0 · tsc 0 · build 0 · tests 664/664, 66 files); live smoke PASS (key pages 200, footer sales@ + BIR RSN markers, calling card + vCard, chat gate rendered with the exact agreement line)
+- Tag: v9.4 (on the merge commit 92af72541e6944a5af5ca8164a97d7f082d12077)
+- Rollback target: v9.3 (9d790b4e85dec235e82103ecf76edbe05b1b30a9)
+
 ## v9.3 — 2026-12-03
 - PR: #120 "fix: bump minimatch to 11.0.8 in lockfile (GHSA-cf2h-pxjq-68xw)" (PR head 20eae45bdce18e461dd6f7da89eebf28821c82c0; merged as 9d790b4e85dec235e82103ecf76edbe05b1b30a9)
 - Head (main): 9d790b4e85dec235e82103ecf76edbe05b1b30a9
