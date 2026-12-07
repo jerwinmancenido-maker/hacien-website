@@ -21,19 +21,19 @@ import {
   type StoreShelf,
 } from "@/data/products";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
-import { storeProductsForShelf } from "@/lib/store/catalogue";
+import { storeProductsForShelf, visibleStoreProducts } from "@/lib/store/catalogue";
 import type { SurfaceSpec } from "@/lib/store/spec";
 
 const PRODUCTS_RULES: readonly string[] = [
   "A firm price is the exact selling price for the item.",
-  "An indicative price is a guide — the final price is confirmed on the quotation.",
+  "An indicative price is a guide: the final price is confirmed on the quotation.",
   "Everything is sourced per order; we hold no stock. Delivery timing is confirmed on the quotation.",
   "Any product can be requested as a formal quotation, whether or not it shows a price.",
 ];
 
 const SUBSCRIPTIONS_RULES: readonly string[] = [
   "Plans are listed with the selling price per term, for enquiry.",
-  "This shelf is display and enquiry only — no activation is promised on this page.",
+  "This shelf is display and enquiry only. No activation is promised on this page.",
   "Consumption-billed services never carry a firm price here; they are handled by quotation.",
   "Seats, terms, and what onboarding needs are confirmed on the quotation.",
 ];
@@ -53,6 +53,7 @@ function shelfSectionNode(
   shelf: StoreShelf,
   entries: ReturnType<typeof storeProductsForShelf>,
   heading: { title: string; description?: string },
+  includeRules: boolean,
 ) {
   const isProducts = shelf === "products";
   return {
@@ -61,14 +62,91 @@ function shelfSectionNode(
       eyebrow: isProducts ? "Shelf 1" : "Shelf 2",
       title: heading.title,
       ...(heading.description ? { description: heading.description } : {}),
-      rules: isProducts ? PRODUCTS_RULES : SUBSCRIPTIONS_RULES,
+      // The shelf's rules ride the section only on the shelf's own
+      // listing page (rendered as the quiet strip below the content).
+      // On the /store index the sections carry no rules: the single
+      // store-wide strip below both sections replaces them (run 131,
+      // finding F2).
+      ...(includeRules ? { rules: isProducts ? PRODUCTS_RULES : SUBSCRIPTIONS_RULES } : {}),
       products: entries,
       emptyHeading: isProducts ? "No products are listed yet" : "No plans are listed yet",
       emptyText: isProducts
-        ? "The first priced products will appear here as the catalogue is published. Until then, the full range is in the catalogue — browse it, or send us your list and we will prepare a quotation."
+        ? "The first priced products will appear here as the catalogue is published. Until then, the full range is in the catalogue: browse it, or send us your list and we will prepare a quotation."
         : "Subscription plans will appear here with their prices per term as the catalogue is published. Tell us which tools your team uses and we will quote the plans for you.",
       links: isProducts ? PRODUCTS_EMPTY_LINKS : SUBSCRIPTIONS_EMPTY_LINKS,
     },
+  };
+}
+
+const STORE_WIDE_RULES: readonly string[] = [
+  "A firm price is the exact selling price for the item.",
+  "An indicative price is a guide: the final price is confirmed on the quotation.",
+  "Everything is sourced per order; we hold no stock. Delivery timing is confirmed on the quotation.",
+  "Subscription plans are listed with the selling price per term, for enquiry.",
+];
+
+/**
+ * The homepage store section (Slice 4, the shell launch): the section
+ * heading, the store block, and the quotation band — mounted into the
+ * existing homepage, which is not otherwise converted (Decision C). The
+ * block is data-driven, like every other store surface: it branches on
+ * the visible catalogue through the selectors, so at zero entries it is
+ * the store's honest empty-state block and NO ProductGrid is
+ * rendered — the block states plainly that nothing is listed yet. Once
+ * visible entries exist the block is the ProductGrid over them (plan
+ * §2), so the section can never claim an empty store over a populated
+ * one. Its copy announces the store and routes visitors to /store and
+ * the enquiry route; it promises no prices and no products that do not
+ * exist yet.
+ */
+export function buildHomeStoreSectionSpec(
+  list: readonly Product[] = catalogueProducts,
+): SurfaceSpec {
+  const entries = visibleStoreProducts(list);
+  return {
+    surface: "home-store-section",
+    components: [
+      {
+        name: "SectionHeading",
+        properties: {
+          eyebrow: "Online Store",
+          title: "The HACIEN store",
+          description:
+            "Priced products and software plans, listed as the catalogue is published. Everything is sourced per order; anything can be requested as a formal quotation.",
+        },
+      },
+      ...(entries.length > 0
+        ? [
+            {
+              name: "ProductGrid",
+              properties: { products: entries },
+            },
+          ]
+        : [
+            {
+              name: "StoreEmptyState",
+              properties: {
+                emptyHeading: "No products are listed yet",
+                emptyText:
+                  "Products and plans will appear here as the catalogue is published. Until then, browse the full catalogue or send us your list for a quotation.",
+                links: [
+                  { href: "/store", label: "Visit the store", primary: true },
+                  { href: "/products", label: "Browse the full catalogue" },
+                ],
+              },
+            },
+          ]),
+      {
+        name: "CTABand",
+        properties: {
+          title: "Need something that is not listed?",
+          description:
+            "Send your list, specifications, or deadline, and we will prepare a quotation.",
+          // The homepage's settled button tier (run 131, finding F-2).
+          buttonTier: "52",
+        },
+      },
+    ],
   };
 }
 
@@ -89,40 +167,40 @@ export function buildStoreIndexSpec(
           image: "office",
           primaryAction: { href: "/store/products", label: "Browse products" },
           secondaryAction: { href: "/store/subscriptions", label: "Browse subscriptions" },
-          highlights: [
-            {
-              label: "Firm means firm",
-              text: "Where a price is marked firm, that is the exact selling price for the item.",
-            },
-            {
-              label: "Sourced per order",
-              text: "We hold no stock. Every item is sourced for your order after you enquire.",
-            },
-            {
-              label: "Quotation always open",
-              text: "Prefer a formal quotation? Every item can be requested that way instead.",
-            },
-            {
-              label: "Subscriptions by enquiry",
-              text: "Plans show their prices per term; getting started begins with an enquiry.",
-            },
-          ],
+          // No hero highlight cards: they carried the store's rules
+          // ahead of the content (run 131, finding F2). The rules sit
+          // in the single quiet strip below both shelf sections.
+          highlights: [],
         },
       },
-      shelfSectionNode("products", storeProductsForShelf("products", list), {
-        title: "Products",
-        description: "Hardware and equipment, priced where a price is committed.",
-      }),
-      shelfSectionNode("subscriptions", storeProductsForShelf("subscriptions", list), {
-        title: "Software & subscriptions",
-        description: "Fixed-price software plans, shown for enquiry.",
-      }),
+      shelfSectionNode(
+        "products",
+        storeProductsForShelf("products", list),
+        {
+          title: "Products",
+          description: "Hardware and equipment, priced where a price is committed.",
+        },
+        false,
+      ),
+      shelfSectionNode(
+        "subscriptions",
+        storeProductsForShelf("subscriptions", list),
+        {
+          title: "Software & subscriptions",
+          description: "Fixed-price software plans, shown for enquiry.",
+        },
+        false,
+      ),
+      {
+        name: "StoreRulesStrip",
+        properties: { rules: STORE_WIDE_RULES },
+      },
       {
         name: "CTABand",
         properties: {
           title: "Need something that is not listed?",
           description:
-            "The store lists a first set of items. HACIEN supplies the full catalogue — send your list, your specifications, or your deadline, and we will prepare a quotation.",
+            "The store lists a first set of items. HACIEN supplies the full catalogue: send your list, your specifications, or your deadline, and we will prepare a quotation.",
         },
       },
     ],
@@ -158,18 +236,17 @@ export function buildStoreProductSpec(product: StoreProduct): SurfaceSpec {
 
 /**
  * The template's metadata, built as data so the route stays a thin
- * resolve-or-404 wrapper — and so the `noindex` posture (amendment G4)
- * is pinnable without a live catalogue entry.
+ * resolve-or-404 wrapper. Since the Slice 4 shell launch the template
+ * carries no `noindex` (the pre-launch posture, amendment G4, lifted);
+ * a visible entry is indexable and joins the sitemap through the
+ * generation rule in app/sitemap.ts.
  */
 export function buildStoreProductMetadata(product: StoreProduct): Metadata {
-  return {
-    ...buildPageMetadata({
-      title: product.name,
-      description: product.shortDescription,
-      path: `/store/${product.slug}`,
-    }),
-    robots: { index: false, follow: false },
-  };
+  return buildPageMetadata({
+    title: product.name,
+    description: product.shortDescription,
+    path: `/store/${product.slug}`,
+  });
 }
 
 /** One shelf's listing page (`/store/products` or `/store/subscriptions`). */
@@ -195,15 +272,20 @@ export function buildShelfListingSpec(
           highlights: [],
         },
       },
-      shelfSectionNode(shelf, storeProductsForShelf(shelf, list), {
-        title: isProducts ? "Listed products" : "Listed plans",
-      }),
+      shelfSectionNode(
+        shelf,
+        storeProductsForShelf(shelf, list),
+        {
+          title: isProducts ? "Listed products" : "Listed plans",
+        },
+        true,
+      ),
       {
         name: "CTABand",
         properties: {
           title: "Need something that is not listed?",
           description:
-            "The store lists a first set of items. HACIEN supplies the full catalogue — send your list, your specifications, or your deadline, and we will prepare a quotation.",
+            "The store lists a first set of items. HACIEN supplies the full catalogue: send your list, your specifications, or your deadline, and we will prepare a quotation.",
         },
       },
     ],
@@ -229,7 +311,7 @@ export function buildEnquiryListSpec(turnstileSiteKey: string): SurfaceSpec {
           eyebrow: "Online Store",
           title: "Your enquiry list",
           description:
-            "The items you collected from the store shelves, ready to send as one enquiry per shelf. We reply with a quotation — sending a list is not an order, and no payment is taken.",
+            "The items you collected from the store shelves, ready to send as one enquiry per shelf. We reply with a quotation. Sending a list is not an order, and no payment is taken.",
           image: "office",
           primaryAction: { href: "/store/products", label: "Browse products" },
           secondaryAction: { href: "/store/subscriptions", label: "Browse subscriptions" },
@@ -249,7 +331,7 @@ export function buildEnquiryListSpec(turnstileSiteKey: string): SurfaceSpec {
         properties: {
           title: "Need something that is not listed?",
           description:
-            "The store lists a first set of items. HACIEN supplies the full catalogue — send your list, your specifications, or your deadline, and we will prepare a quotation.",
+            "The store lists a first set of items. HACIEN supplies the full catalogue: send your list, your specifications, or your deadline, and we will prepare a quotation.",
         },
       },
     ],

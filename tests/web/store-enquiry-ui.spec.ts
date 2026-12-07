@@ -472,7 +472,7 @@ describe("AddToEnquiryButton (Slice 3)", () => {
     expect(storedLists().subscriptions).toEqual([
       { slug: "fixture-plan", term: "Annual", seats: 15 },
     ]);
-    expect(text()).toContain("In your enquiry list — Annual, 15 seats.");
+    expect(text()).toContain("In your enquiry list (Annual, 15 seats).");
   });
 
   it("a card re-add never clobbers seats chosen on the template", async () => {

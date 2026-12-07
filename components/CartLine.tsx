@@ -63,7 +63,7 @@ export function CartLine({ resolved }: { resolved: ResolvedEnquiryLine }) {
       {state === "stale" ? (
         <div className="mt-3 rounded border border-grey-200 bg-grey-50 p-3">
           <p className="text-sm leading-6 text-grey-700">
-            This item can no longer be sent as an enquiry-list item — it is now handled by
+            This item can no longer be sent as an enquiry-list item: it is now handled by
             quotation instead, so it will not be included when you send this list.
           </p>
           <Link

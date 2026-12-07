@@ -3,6 +3,7 @@ import { categories, products } from "@/data/products";
 import { solutions } from "@/data/solutions";
 import { insights } from "@/data/insights";
 import { staticSitemapRoutes } from "@/lib/cms/inventory";
+import { visibleStoreProducts } from "@/lib/store/catalogue";
 
 const baseUrl = "https://haciensolutions.com";
 
@@ -28,6 +29,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     ...products.map((product) => ({
       url: `${baseUrl}/products/${product.categorySlug}/${product.slug}`,
+      lastModified: new Date(),
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
+    })),
+    ...visibleStoreProducts().map((product) => ({
+      url: `${baseUrl}/store/${product.slug}`,
       lastModified: new Date(),
       changeFrequency: "weekly" as const,
       priority: 0.6,

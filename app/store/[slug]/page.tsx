@@ -11,8 +11,9 @@ import { buildStoreProductMetadata, buildStoreProductSpec } from "@/lib/store/sp
  * legacy catalogue slugs, `hidden` entries, and malformed entries all
  * answer 404 here (plan amendment G17 — the selector-level behaviour is
  * pinned in the catalogue specs; this route is pinned directly in the
- * Slice 2 specs). Part of the unlinked, `noindex` store surface until
- * the Slice 4 launch (amendment G4).
+ * Slice 2 specs). The Slice 4 shell launch lifted the pre-launch
+ * `noindex` (amendment G4); visible entries are indexable and join the
+ * sitemap through the generation rule in app/sitemap.ts.
  *
  * The 404 is a REAL 404, enforced at the router: the visible store
  * slugs are the route's static params and `dynamicParams` is off — the

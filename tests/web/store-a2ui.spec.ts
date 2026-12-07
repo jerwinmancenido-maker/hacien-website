@@ -31,8 +31,10 @@ const EXPECTED_CATALOG_NAMES = [
   "ProductGrid",
   "SectionHeading",
   "ShelfSection",
+  "StoreEmptyState",
   "StoreNotice",
   "StoreProductDetail",
+  "StoreRulesStrip",
   "TermSelector",
   "TrackLookup",
 ];

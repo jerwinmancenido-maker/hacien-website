@@ -250,6 +250,7 @@ const navigationContent: CmsNavigationContent = {
   header: {
     primaryItems: [
       { href: "/products", label: "Products" },
+      { href: "/store", label: "Store" },
       { href: "/solutions", label: "Services" },
     ],
     quoteAction: { href: "/quote", label: "Request a Quote" },
@@ -272,6 +273,7 @@ const navigationContent: CmsNavigationContent = {
         links: [
           { href: "/solutions", label: "Solutions" },
           { href: "/products", label: "Products" },
+          { href: "/store", label: "Store" },
           { href: "/industries", label: "Industries" },
           { href: "/platform", label: "Platform" },
           { href: "/insights", label: "Insights" },

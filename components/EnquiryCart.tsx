@@ -227,7 +227,7 @@ export function EnquiryCart({ turnstileSiteKey }: { turnstileSiteKey: string }) 
             <div className="mt-6">
               <StoreNotice
                 flush
-                text={`You also have an enquiry list for ${SHELF_LABELS[otherShelf].toLowerCase()} with ${otherCount} item${otherCount === 1 ? "" : "s"}. Each list is sent separately — send this one first, then switch lists to send the other.`}
+                text={`You also have an enquiry list for ${SHELF_LABELS[otherShelf].toLowerCase()} with ${otherCount} item${otherCount === 1 ? "" : "s"}. Each list is sent separately. Send this one first, then switch lists to send the other.`}
               />
             </div>
           ) : null}
@@ -252,7 +252,7 @@ export function EnquiryCart({ turnstileSiteKey }: { turnstileSiteKey: string }) 
               ) : null}
               {submit.leftOut > 0 ? (
                 <p className="mt-3 text-sm leading-6 text-grey-700">
-                  {submit.leftOut} item{submit.leftOut === 1 ? " was" : "s were"} not included —
+                  {submit.leftOut} item{submit.leftOut === 1 ? " was" : "s were"} not included:
                   {submit.leftOut === 1 ? " it is" : " they are"} still in your list below, marked
                   for quotation.
                 </p>
@@ -265,7 +265,7 @@ export function EnquiryCart({ turnstileSiteKey }: { turnstileSiteKey: string }) 
               <div className="text-sm font-bold text-red-800">Unable to send</div>
               <p className="mt-2 text-sm leading-6 text-red-700">{submit.message}</p>
               <p className="mt-2 text-sm leading-6 text-red-700">
-                Your enquiry list is still here — you can try again, or email{" "}
+                Your enquiry list is still here. You can try again, or email{" "}
                 <a href="mailto:sales@haciensolutions.com" className="font-semibold underline">
                   sales@haciensolutions.com
                 </a>{" "}
@@ -309,7 +309,7 @@ export function EnquiryCart({ turnstileSiteKey }: { turnstileSiteKey: string }) 
 
           {lines.length > 0 && readyLines.length === 0 ? (
             <p className="mt-6 text-sm leading-6 text-grey-700">
-              None of the items in this list can be sent right now — the item
+              None of the items in this list can be sent right now: the item
               {staleCount === 1 ? " is" : "s are"} handled by quotation instead, as marked above.
             </p>
           ) : null}
@@ -319,7 +319,7 @@ export function EnquiryCart({ turnstileSiteKey }: { turnstileSiteKey: string }) 
               <h2 className="text-xl font-bold text-ink">Send this enquiry list</h2>
               <p className="mt-2 text-sm leading-6 text-grey-600">
                 We reply with a quotation for the {readyLines.length} item
-                {readyLines.length === 1 ? "" : "s"} above. This is an enquiry, not an order —
+                {readyLines.length === 1 ? "" : "s"} above. This is an enquiry, not an order:
                 no payment is taken.
               </p>
               <p className="mt-1 text-xs text-grey-600">* required</p>

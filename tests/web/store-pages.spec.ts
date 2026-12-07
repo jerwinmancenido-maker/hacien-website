@@ -9,23 +9,31 @@ vi.mock("server-only", () => ({}));
 import { EnquiryListProvider } from "@/components/EnquiryListProvider";
 import { SpecRenderer } from "@/components/SpecRenderer";
 import sitemap from "@/app/sitemap";
+import { metadata as enquiryListMetadata } from "@/app/store/enquiry-list/page";
 import { metadata as storeIndexMetadata } from "@/app/store/page";
 import { metadata as storeProductsMetadata } from "@/app/store/products/page";
 import { metadata as storeSubscriptionsMetadata } from "@/app/store/subscriptions/page";
-import { products as legacyProducts, type Product } from "@/data/products";
-import { getVisibleStoreProductBySlug } from "@/lib/store/catalogue";
+import { catalogueProducts, products as legacyProducts, type Product } from "@/data/products";
+import { getVisibleStoreProductBySlug, storeCatalogue, visibleStoreProducts } from "@/lib/store/catalogue";
 import { validateSpec, type SurfaceSpec } from "@/lib/store/spec";
-import { buildShelfListingSpec, buildStoreIndexSpec } from "@/lib/store/specs/store";
+import {
+  buildEnquiryListSpec,
+  buildHomeStoreSectionSpec,
+  buildShelfListingSpec,
+  buildStoreIndexSpec,
+} from "@/lib/store/specs/store";
 
 /**
  * Store Slice 1 pins (build plan §4 Slice 1, §6): the /store index and
  * the two shelf listings are spec-described, render only visible store
  * entries of the right shelf, render the Decision D price treatments,
- * carry `noindex` and stay out of the sitemap until the Slice 4 launch
- * (amendment G4), and add no trackers or instrumentation (amendment
- * G21). Cards rendered UNLINKED through Slice 1 (amendment P1-8); from
- * Slice 2 they link to the store product template — the linked contract
- * is pinned below.
+ * and add no trackers or instrumentation (amendment G21). Cards
+ * rendered UNLINKED through Slice 1 (amendment P1-8); from Slice 2
+ * they link to the store product template — the linked contract is
+ * pinned below. The pre-launch indexation posture (amendment G4:
+ * `noindex` on every store route, no store route in the sitemap) was
+ * replaced at the Slice 4 shell launch by the launch contract pinned
+ * in the launch describe below.
  */
 
 function makeProduct(overrides: Partial<Product> = {}): Product {
@@ -146,19 +154,25 @@ describe("store specs (Slice 1)", () => {
     expect(validateSpec(buildStoreIndexSpec(FIXTURES))).toEqual([]);
   });
 
-  it("the index spec is hero + both shelf sections + the quotation band", () => {
+  it("the index spec is hero + both shelf sections + the rules strip + the quotation band", () => {
     const names = buildStoreIndexSpec().components.map((node) => node.name);
-    expect(names).toEqual(["PageHero", "ShelfSection", "ShelfSection", "CTABand"]);
+    expect(names).toEqual(["PageHero", "ShelfSection", "ShelfSection", "StoreRulesStrip", "CTABand"]);
   });
 });
 
 describe("store pages with today's data (no store entries)", () => {
-  it("the index renders both shelves' rules and their honest empty states", () => {
+  it("the index renders both shelves' honest empty states, with the rules once, below them", () => {
     const html = render(buildStoreIndexSpec());
     expect(html).toContain("No products are listed yet");
     expect(html).toContain("No plans are listed yet");
-    expect(html).toContain("A firm price is the exact selling price for the item.");
-    expect(html).toContain("This shelf is display and enquiry only");
+    // Run 131, finding F2: the store-wide rules appear ONCE on the
+    // index, in the quiet strip below both shelf sections — the
+    // per-shelf rule sets and the hero rule cards are gone.
+    const firmRule = "A firm price is the exact selling price for the item.";
+    expect(html.split(firmRule)).toHaveLength(2);
+    expect(html.indexOf(firmRule)).toBeGreaterThan(html.indexOf("No plans are listed yet"));
+    expect(html).not.toContain("This shelf is display and enquiry only");
+    expect(html).not.toContain("Firm means firm");
     // No prices exist to render, and no legacy catalogue entry leaks in.
     expect(html).not.toContain("₱");
     for (const legacy of legacyProducts.slice(0, 5)) {
@@ -166,9 +180,22 @@ describe("store pages with today's data (no store entries)", () => {
     }
   });
 
-  it("each shelf listing renders its own empty state", () => {
-    expect(render(buildShelfListingSpec("products"))).toContain("No products are listed yet");
-    expect(render(buildShelfListingSpec("subscriptions"))).toContain("No plans are listed yet");
+  it("each shelf listing renders its own empty state, with its rules below it", () => {
+    const productsHtml = render(buildShelfListingSpec("products"));
+    expect(productsHtml).toContain("No products are listed yet");
+    // The shelf's rules sit below the listing/empty-state block, once.
+    const firmRule = "A firm price is the exact selling price for the item.";
+    expect(productsHtml.split(firmRule)).toHaveLength(2);
+    expect(productsHtml.indexOf(firmRule)).toBeGreaterThan(
+      productsHtml.indexOf("No products are listed yet"),
+    );
+    const subscriptionsHtml = render(buildShelfListingSpec("subscriptions"));
+    expect(subscriptionsHtml).toContain("No plans are listed yet");
+    const plansRule = "Plans are listed with the selling price per term, for enquiry.";
+    expect(subscriptionsHtml.split(plansRule)).toHaveLength(2);
+    expect(subscriptionsHtml.indexOf(plansRule)).toBeGreaterThan(
+      subscriptionsHtml.indexOf("No plans are listed yet"),
+    );
   });
 });
 
@@ -180,7 +207,7 @@ describe("store pages with fixture entries", () => {
     expect(html).toContain("₱1,234.50");
     // indicative → price + the exact label
     expect(html).toContain("₱50,000.00");
-    expect(html).toContain("Indicative price — final price on quotation");
+    expect(html).toContain("Indicative price, final price on quotation");
     // on-quotation → the words, no price
     expect(html).toContain("Price on quotation");
     // consumption → on-quotation treatment even with a stored price
@@ -247,16 +274,166 @@ describe("store pages with fixture entries", () => {
   });
 });
 
-describe("store routes stay unlisted until launch (G4)", () => {
-  it("every store page carries noindex metadata", () => {
+describe("store routes at the Slice 4 shell launch (G4, as launched)", () => {
+  it("the browse pages no longer carry noindex metadata", () => {
     for (const metadata of [storeIndexMetadata, storeProductsMetadata, storeSubscriptionsMetadata]) {
-      expect(metadata.robots).toEqual({ index: false, follow: false });
+      expect(metadata.robots).toBeUndefined();
     }
   });
 
-  it("no store route appears in the sitemap", () => {
+  it("the enquiry-list page keeps noindex — a personal utility page", () => {
+    expect(enquiryListMetadata.robots).toEqual({ index: false, follow: false });
+  });
+
+  it("the sitemap carries exactly the browse routes at zero entries", () => {
     const urls = sitemap().map((entry) => entry.url);
-    expect(urls.some((url) => url.includes("/store"))).toBe(false);
+    const storeUrls = urls.filter((url) => url.includes("/store")).sort();
+    // The index and the two shelf routes are in; /store/enquiry-list
+    // stays out, and the /store/[slug] generation rule emits nothing
+    // while the catalogue holds no visible store entries — the rule
+    // takes effect when entries exist.
+    expect(storeUrls).toEqual([
+      "https://haciensolutions.com/store",
+      "https://haciensolutions.com/store/products",
+      "https://haciensolutions.com/store/subscriptions",
+    ]);
+  });
+});
+
+describe("homepage store section (Slice 4)", () => {
+  it("the section spec validates against the catalog", () => {
+    expect(validateSpec(buildHomeStoreSectionSpec())).toEqual([]);
+    expect(validateSpec(buildHomeStoreSectionSpec(FIXTURES))).toEqual([]);
+  });
+
+  it("the spec is heading + empty-state block + band — no ProductGrid at zero entries", () => {
+    const names = buildHomeStoreSectionSpec([]).components.map((node) => node.name);
+    expect(names).toEqual(["SectionHeading", "StoreEmptyState", "CTABand"]);
+  });
+
+  it("with entries the spec is heading + ProductGrid + band (plan §2)", () => {
+    const names = buildHomeStoreSectionSpec(FIXTURES).components.map((node) => node.name);
+    expect(names).toEqual(["SectionHeading", "ProductGrid", "CTABand"]);
+  });
+
+  it("renders the store's honest empty state and the routes out", () => {
+    const html = render(buildHomeStoreSectionSpec([legacyEntry]));
+    expect(html).toContain("The HACIEN store");
+    expect(html).toContain("No products are listed yet");
+    // Run 131, finding F2: no rule chips in the homepage section —
+    // the store's rules live on the store surfaces only.
+    expect(html).not.toContain("A firm price is the exact selling price for the item.");
+    expect(html).not.toContain("Subscription plans are listed with the selling price per term");
+    expect(html).toContain('href="/store"');
+    expect(html).toContain("Visit the store");
+    expect(html).toContain('href="/quote"');
+    // No prices exist to render, and no legacy catalogue entry leaks in.
+    expect(html).not.toContain("₱");
+    for (const legacy of legacyProducts.slice(0, 5)) {
+      expect(html).not.toContain(legacy.name);
+    }
+  });
+
+  it("with entries the grid renders the visible entries and the empty copy goes", () => {
+    const html = render(buildHomeStoreSectionSpec(FIXTURES));
+    expect(html).toContain("Fixture Firm Laptop");
+    expect(html).toContain("Fixture Office Plan");
+    // The zero-entry claim must not survive into a populated store.
+    expect(html).not.toContain("No products are listed yet");
+    // Hidden and legacy entries never reach the grid.
+    expect(html).not.toContain("Fixture Hidden Item");
+    expect(html).not.toContain("Fixture Legacy Entry");
+  });
+
+  it("the section's visible copy fits the per-screen word budget (run 131, #1720)", () => {
+    // Every visible string of the zero-entry section: the heading
+    // (eyebrow, title, intro), the empty state's heading, text and
+    // link labels, the closing band's title and description, and the
+    // band's own button labels (rendered by CTABand itself, not the
+    // spec). Ceiling: the Hallmark ~80-words-per-screen budget, stated
+    // here as 90 to cover the section's fixed labels.
+    const spec = buildHomeStoreSectionSpec([]);
+    const [heading, emptyState, band] = spec.components;
+    const props = (node: (typeof spec.components)[number]) =>
+      node.properties as Record<string, unknown>;
+    const strings: string[] = [
+      props(heading).eyebrow as string,
+      props(heading).title as string,
+      props(heading).description as string,
+      props(emptyState).emptyHeading as string,
+      props(emptyState).emptyText as string,
+      ...((props(emptyState).links as { label: string }[]).map((link) => link.label) ?? []),
+      props(band).title as string,
+      props(band).description as string,
+      "Request a Quote",
+      "Contact",
+    ];
+    const words = strings
+      .join(" ")
+      .split(/\s+/)
+      .filter((word) => word.length > 0);
+    expect(words.length).toBeLessThanOrEqual(90);
+    // The trim keeps the honest content: sourced per order, anything
+    // requestable as a quotation, products arriving as the catalogue
+    // is published.
+    expect(props(heading).description as string).toContain("sourced per order");
+    expect(props(heading).description as string).toContain("requested as a formal quotation");
+    expect(props(emptyState).emptyText as string).toContain("as the catalogue is published");
+  });
+
+  it("the section copy carries no prepaid or checkout wording (G14 sweep)", () => {
+    const copy = JSON.stringify(buildHomeStoreSectionSpec()).toLowerCase();
+    for (const banned of ["buy", "order now", "checkout", "pay", "payment", "in stock", "prepaid"]) {
+      expect(copy, `home store section copy must not contain "${banned}"`).not.toContain(banned);
+    }
+  });
+});
+
+describe("store copy carries no em dashes (run 131, finding #1719)", () => {
+  // The Hallmark copy gate: new store copy (Slices 0-4) uses commas,
+  // periods and colons, never em dashes. The sweep covers the copy the
+  // specs carry (rules, empty states, heroes, bands, the notice) at
+  // zero entries and with fixtures, plus the rendered zero-entry
+  // surfaces; component-internal cart prose is pinned by the enquiry
+  // UI specs.
+  it("no shipped store spec carries an em dash in its copy", () => {
+    const specs = [
+      buildStoreIndexSpec(),
+      buildStoreIndexSpec(FIXTURES),
+      buildShelfListingSpec("products"),
+      buildShelfListingSpec("subscriptions"),
+      buildShelfListingSpec("products", FIXTURES),
+      buildEnquiryListSpec("test-key"),
+      buildHomeStoreSectionSpec(),
+      buildHomeStoreSectionSpec(FIXTURES),
+    ];
+    for (const spec of specs) {
+      expect(JSON.stringify(spec), spec.surface).not.toContain("—");
+    }
+  });
+
+  it("the rendered zero-entry store surfaces carry no em dash", () => {
+    const specs = [
+      buildStoreIndexSpec(),
+      buildShelfListingSpec("products"),
+      buildShelfListingSpec("subscriptions"),
+      buildEnquiryListSpec("test-key"),
+      buildHomeStoreSectionSpec(),
+    ];
+    for (const spec of specs) {
+      expect(render(spec), spec.surface).not.toContain("—");
+    }
+  });
+});
+
+describe("zero-entry audit (Slice 4 shell launch, Decision 5)", () => {
+  it("the served set — the static data file, this era — holds zero store entries", () => {
+    // The catalogue-data audit over the served set, run at launch:
+    // nothing carries a shelf, so nothing is priced and there is
+    // nothing to revalidate. Products join later only through the
+    // readiness gate (plan §4, Slice 4).
+    expect(storeCatalogue(catalogueProducts)).toEqual([]);
+    expect(visibleStoreProducts()).toEqual([]);
   });
 });
 
@@ -270,6 +447,7 @@ describe("no new trackers on store surfaces (G21)", () => {
       "components/PriceBlock.tsx",
       "components/StoreProductCard.tsx",
       "components/ShelfSection.tsx",
+      "components/StoreEmptyState.tsx",
     ];
     const banned = ["gtag", "googletagmanager", "GA4", "posthog", "mixpanel", "plausible", "analytics"];
     for (const file of files) {
