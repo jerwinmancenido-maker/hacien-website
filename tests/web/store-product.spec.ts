@@ -156,7 +156,7 @@ describe("store product template — Decision D cases", () => {
   it("indicative: the price carries its exact label", () => {
     const html = render(buildStoreProductSpec(indicativeProduct));
     expect(html).toContain("₱50,000.00");
-    expect(html).toContain("Indicative price — final price on quotation");
+    expect(html).toContain("Indicative price, final price on quotation");
     expect(html).not.toContain("Add to enquiry list");
   });
 

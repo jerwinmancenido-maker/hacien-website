@@ -26,14 +26,14 @@ import type { SurfaceSpec } from "@/lib/store/spec";
 
 const PRODUCTS_RULES: readonly string[] = [
   "A firm price is the exact selling price for the item.",
-  "An indicative price is a guide — the final price is confirmed on the quotation.",
+  "An indicative price is a guide: the final price is confirmed on the quotation.",
   "Everything is sourced per order; we hold no stock. Delivery timing is confirmed on the quotation.",
   "Any product can be requested as a formal quotation, whether or not it shows a price.",
 ];
 
 const SUBSCRIPTIONS_RULES: readonly string[] = [
   "Plans are listed with the selling price per term, for enquiry.",
-  "This shelf is display and enquiry only — no activation is promised on this page.",
+  "This shelf is display and enquiry only. No activation is promised on this page.",
   "Consumption-billed services never carry a firm price here; they are handled by quotation.",
   "Seats, terms, and what onboarding needs are confirmed on the quotation.",
 ];
@@ -71,7 +71,7 @@ function shelfSectionNode(
       products: entries,
       emptyHeading: isProducts ? "No products are listed yet" : "No plans are listed yet",
       emptyText: isProducts
-        ? "The first priced products will appear here as the catalogue is published. Until then, the full range is in the catalogue — browse it, or send us your list and we will prepare a quotation."
+        ? "The first priced products will appear here as the catalogue is published. Until then, the full range is in the catalogue: browse it, or send us your list and we will prepare a quotation."
         : "Subscription plans will appear here with their prices per term as the catalogue is published. Tell us which tools your team uses and we will quote the plans for you.",
       links: isProducts ? PRODUCTS_EMPTY_LINKS : SUBSCRIPTIONS_EMPTY_LINKS,
     },
@@ -80,7 +80,7 @@ function shelfSectionNode(
 
 const STORE_WIDE_RULES: readonly string[] = [
   "A firm price is the exact selling price for the item.",
-  "An indicative price is a guide — the final price is confirmed on the quotation.",
+  "An indicative price is a guide: the final price is confirmed on the quotation.",
   "Everything is sourced per order; we hold no stock. Delivery timing is confirmed on the quotation.",
   "Subscription plans are listed with the selling price per term, for enquiry.",
 ];
@@ -128,7 +128,7 @@ export function buildHomeStoreSectionSpec(
               properties: {
                 emptyHeading: "No products are listed yet",
                 emptyText:
-                  "The first priced products and plans will appear in the store as the catalogue is published. Until then, the full range is in the catalogue — browse it, or send us your list and we will prepare a quotation.",
+                  "The first priced products and plans will appear in the store as the catalogue is published. Until then, the full range is in the catalogue: browse it, or send us your list and we will prepare a quotation.",
                 links: [
                   { href: "/store", label: "Visit the store", primary: true },
                   { href: "/products", label: "Browse the full catalogue" },
@@ -141,7 +141,7 @@ export function buildHomeStoreSectionSpec(
         properties: {
           title: "Need something that is not listed?",
           description:
-            "HACIEN supplies the full catalogue — send your list, your specifications, or your deadline, and we will prepare a quotation.",
+            "HACIEN supplies the full catalogue: send your list, your specifications, or your deadline, and we will prepare a quotation.",
           // The homepage's settled button tier (run 131, finding F-2).
           buttonTier: "52",
         },
@@ -200,7 +200,7 @@ export function buildStoreIndexSpec(
         properties: {
           title: "Need something that is not listed?",
           description:
-            "The store lists a first set of items. HACIEN supplies the full catalogue — send your list, your specifications, or your deadline, and we will prepare a quotation.",
+            "The store lists a first set of items. HACIEN supplies the full catalogue: send your list, your specifications, or your deadline, and we will prepare a quotation.",
         },
       },
     ],
@@ -285,7 +285,7 @@ export function buildShelfListingSpec(
         properties: {
           title: "Need something that is not listed?",
           description:
-            "The store lists a first set of items. HACIEN supplies the full catalogue — send your list, your specifications, or your deadline, and we will prepare a quotation.",
+            "The store lists a first set of items. HACIEN supplies the full catalogue: send your list, your specifications, or your deadline, and we will prepare a quotation.",
         },
       },
     ],
@@ -311,7 +311,7 @@ export function buildEnquiryListSpec(turnstileSiteKey: string): SurfaceSpec {
           eyebrow: "Online Store",
           title: "Your enquiry list",
           description:
-            "The items you collected from the store shelves, ready to send as one enquiry per shelf. We reply with a quotation — sending a list is not an order, and no payment is taken.",
+            "The items you collected from the store shelves, ready to send as one enquiry per shelf. We reply with a quotation. Sending a list is not an order, and no payment is taken.",
           image: "office",
           primaryAction: { href: "/store/products", label: "Browse products" },
           secondaryAction: { href: "/store/subscriptions", label: "Browse subscriptions" },
@@ -331,7 +331,7 @@ export function buildEnquiryListSpec(turnstileSiteKey: string): SurfaceSpec {
         properties: {
           title: "Need something that is not listed?",
           description:
-            "The store lists a first set of items. HACIEN supplies the full catalogue — send your list, your specifications, or your deadline, and we will prepare a quotation.",
+            "The store lists a first set of items. HACIEN supplies the full catalogue: send your list, your specifications, or your deadline, and we will prepare a quotation.",
         },
       },
     ],

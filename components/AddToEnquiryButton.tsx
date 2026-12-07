@@ -48,8 +48,15 @@ export function AddToEnquiryButton({
 
   const existingText = existing
     ? isSubscriptions
-      ? `In your enquiry list${existing.term ? ` — ${existing.term}` : ""}${
-          existing.seats !== undefined ? `, ${existing.seats} seats` : ""
+      ? `In your enquiry list${
+          existing.term || existing.seats !== undefined
+            ? ` (${[
+                existing.term,
+                existing.seats !== undefined ? `${existing.seats} seats` : null,
+              ]
+                .filter(Boolean)
+                .join(", ")})`
+            : ""
         }.`
       : `${existing.quantity ?? 1} in your enquiry list.`
     : null;

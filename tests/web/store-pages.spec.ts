@@ -16,7 +16,12 @@ import { metadata as storeSubscriptionsMetadata } from "@/app/store/subscription
 import { catalogueProducts, products as legacyProducts, type Product } from "@/data/products";
 import { getVisibleStoreProductBySlug, storeCatalogue, visibleStoreProducts } from "@/lib/store/catalogue";
 import { validateSpec, type SurfaceSpec } from "@/lib/store/spec";
-import { buildHomeStoreSectionSpec, buildShelfListingSpec, buildStoreIndexSpec } from "@/lib/store/specs/store";
+import {
+  buildEnquiryListSpec,
+  buildHomeStoreSectionSpec,
+  buildShelfListingSpec,
+  buildStoreIndexSpec,
+} from "@/lib/store/specs/store";
 
 /**
  * Store Slice 1 pins (build plan §4 Slice 1, §6): the /store index and
@@ -202,7 +207,7 @@ describe("store pages with fixture entries", () => {
     expect(html).toContain("₱1,234.50");
     // indicative → price + the exact label
     expect(html).toContain("₱50,000.00");
-    expect(html).toContain("Indicative price — final price on quotation");
+    expect(html).toContain("Indicative price, final price on quotation");
     // on-quotation → the words, no price
     expect(html).toContain("Price on quotation");
     // consumption → on-quotation treatment even with a stored price
@@ -344,6 +349,43 @@ describe("homepage store section (Slice 4)", () => {
     const copy = JSON.stringify(buildHomeStoreSectionSpec()).toLowerCase();
     for (const banned of ["buy", "order now", "checkout", "pay", "payment", "in stock", "prepaid"]) {
       expect(copy, `home store section copy must not contain "${banned}"`).not.toContain(banned);
+    }
+  });
+});
+
+describe("store copy carries no em dashes (run 131, finding #1719)", () => {
+  // The Hallmark copy gate: new store copy (Slices 0-4) uses commas,
+  // periods and colons, never em dashes. The sweep covers the copy the
+  // specs carry (rules, empty states, heroes, bands, the notice) at
+  // zero entries and with fixtures, plus the rendered zero-entry
+  // surfaces; component-internal cart prose is pinned by the enquiry
+  // UI specs.
+  it("no shipped store spec carries an em dash in its copy", () => {
+    const specs = [
+      buildStoreIndexSpec(),
+      buildStoreIndexSpec(FIXTURES),
+      buildShelfListingSpec("products"),
+      buildShelfListingSpec("subscriptions"),
+      buildShelfListingSpec("products", FIXTURES),
+      buildEnquiryListSpec("test-key"),
+      buildHomeStoreSectionSpec(),
+      buildHomeStoreSectionSpec(FIXTURES),
+    ];
+    for (const spec of specs) {
+      expect(JSON.stringify(spec), spec.surface).not.toContain("—");
+    }
+  });
+
+  it("the rendered zero-entry store surfaces carry no em dash", () => {
+    const specs = [
+      buildStoreIndexSpec(),
+      buildShelfListingSpec("products"),
+      buildShelfListingSpec("subscriptions"),
+      buildEnquiryListSpec("test-key"),
+      buildHomeStoreSectionSpec(),
+    ];
+    for (const spec of specs) {
+      expect(render(spec), spec.surface).not.toContain("—");
     }
   });
 });

@@ -5,7 +5,7 @@
  * this component renders their verdict and nothing else:
  *
  * - `firm` → the exact selling price
- * - `indicative` → the price, labelled "Indicative price — final price
+ * - `indicative` → the price, labelled "Indicative price, final price
  *   on quotation"
  * - `on-quotation` → "Price on quotation", no price
  * - consumption-billed → on-quotation treatment, whatever price is stored
@@ -49,7 +49,7 @@ export function PriceBlock({
       <p className="text-xl font-bold tracking-tight text-ink">{price.format()}</p>
       {product.priceState === "indicative" ? (
         <p className="mt-1 text-xs leading-5 text-grey-600">
-          Indicative price — final price on quotation
+          Indicative price, final price on quotation
         </p>
       ) : null}
       {button}
