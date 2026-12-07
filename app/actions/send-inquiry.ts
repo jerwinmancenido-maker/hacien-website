@@ -187,15 +187,17 @@ async function submitToGateway(formData: Record<string, unknown>, ip: string) {
   const formType = getString(formData.type) || "Website Inquiry";
   const gatewayUrl = getGatewayBaseUrl();
 
-  // The leads intake requires the Bearer key on every call. With no
-  // key configured the submission fails closed, with the same visitor
-  // outcome as an unreachable gateway — never an unauthenticated send.
+  // The leads intake requires the Bearer <redacted> on every call. With no
+  // key configured the submission fails closed — never an unauthenticated
+  // send — returning the same message an unreachable gateway produces:
+  // there the fetch throws and lands in sendInquiryEmail's catch, which
+  // returns this same string, so the visitor cannot tell the two apart.
   const authHeaders = getGatewayAuthHeaders();
   if (!authHeaders) {
     console.error("Gateway: API key is not configured; submission not sent.");
     return {
       success: false,
-      error: "Unable to receive the request. Please try again later.",
+      error: "Unable to send RFQ. Please try again later.",
     };
   }
 
@@ -243,7 +245,9 @@ async function submitToGateway(formData: Record<string, unknown>, ip: string) {
   const body = (await response.json().catch(() => null)) as {
     referenceNumber?: string;
     tracking?: { status?: string };
-    error?: string;
+    // Error bodies use the standard envelope — { ok: false, error:
+    // { code, message } } — so the message nests inside the error object.
+    error?: string | { code?: string; message?: string };
     message?: string;
   } | null;
 
@@ -251,7 +255,10 @@ async function submitToGateway(formData: Record<string, unknown>, ip: string) {
     console.error("Gateway: Submission failed.", {
       status: response.status,
       hasReference: Boolean(body?.referenceNumber),
-      message: body?.message || body?.error || "Gateway submission failed",
+      message:
+        body?.message ||
+        (typeof body?.error === "string" ? body.error : body?.error?.message) ||
+        "Gateway submission failed",
     });
     return {
       success: false,

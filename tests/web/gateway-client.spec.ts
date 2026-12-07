@@ -209,7 +209,7 @@ describe("sendInquiryEmail gateway wiring", () => {
     );
 
     expect(result.success).toBe(false);
-    expect(result.error).toBe("Unable to receive the request. Please try again later.");
+    expect(result.error).toBe("Unable to send RFQ. Please try again later.");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
