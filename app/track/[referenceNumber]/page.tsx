@@ -11,6 +11,7 @@ import {
   hasValidTrackLookupGrant,
 } from "@/lib/security/track-lookup-guard";
 import { parseTrackReference } from "@/lib/security/track-reference";
+import { fetchLeadTracking } from "@/lib/gateway/gateway-client";
 
 export const metadata: Metadata = {
   title: "Track Reference",
@@ -24,70 +25,6 @@ export const metadata: Metadata = {
 type TrackingPageProps = {
   params: Promise<{ referenceNumber: string }>;
 };
-
-type GatewayTracking = {
-  referenceNumber?: string;
-  status?: string;
-  receivedAt?: string;
-  message?: string;
-  history?: unknown;
-};
-
-type TimelineTracking = {
-  events?: Array<{
-    id?: string;
-    title?: string;
-    description?: string;
-    reason?: string;
-    nextAction?: string;
-    occurredAt?: string;
-    at?: string;
-  }>;
-};
-
-function getGatewayUrl() {
-  let url = (
-    process.env.HACIEN_GATEWAY_API_URL ||
-    process.env.HACIEN_API_PUBLIC_URL ||
-    "http://localhost:4101/api/v1"
-  ).replace(/\/+$/, "");
-
-  if (!url.endsWith("/api/v1")) {
-    url = `${url}/api/v1`;
-  }
-  return url;
-}
-
-async function getTracking(referenceNumber: string) {
-  const gatewayUrl = getGatewayUrl();
-  const signal = AbortSignal.timeout(3000);
-
-  try {
-    const [gatewayResponse, timelineResponse] = await Promise.all([
-      fetch(
-        `${gatewayUrl}/gateway/submissions/${encodeURIComponent(referenceNumber)}/tracking`,
-        { cache: "no-store", signal },
-      ),
-      fetch(
-        `${gatewayUrl}/timeline/public/references/${encodeURIComponent(referenceNumber)}`,
-        { cache: "no-store", signal },
-      ),
-    ]);
-
-    if (!gatewayResponse.ok) return null;
-
-    const gateway = (await gatewayResponse.json()) as GatewayTracking;
-    const timeline = timelineResponse.ok
-      ? ((await timelineResponse.json()) as TimelineTracking)
-      : { events: [] };
-
-    return { gateway, timeline };
-  } catch {
-    // Do not log reference numbers or client identifiers.
-    console.error("Unable to load public tracking reference");
-    return null;
-  }
-}
 
 function formatDisplayDate(iso: string | null) {
   if (!iso) return null;
@@ -150,7 +87,7 @@ export default async function TrackReferencePage({ params }: TrackingPageProps) 
     );
   }
 
-  const tracking = await getTracking(parsed.referenceNumber);
+  const tracking = await fetchLeadTracking(parsed.referenceNumber);
   const publicResult = tracking ? toPublicTrackResult(tracking) : null;
 
   return (
