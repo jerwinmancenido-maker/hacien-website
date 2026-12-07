@@ -112,7 +112,7 @@ export function buildHomeStoreSectionSpec(
           eyebrow: "Online Store",
           title: "The HACIEN store",
           description:
-            "Our store is where priced products and software plans are listed as the catalogue is published. Everything is sourced per order, and anything can be requested as a formal quotation.",
+            "Priced products and software plans, listed as the catalogue is published. Everything is sourced per order; anything can be requested as a formal quotation.",
         },
       },
       ...(entries.length > 0
@@ -128,7 +128,7 @@ export function buildHomeStoreSectionSpec(
               properties: {
                 emptyHeading: "No products are listed yet",
                 emptyText:
-                  "The first priced products and plans will appear in the store as the catalogue is published. Until then, the full range is in the catalogue: browse it, or send us your list and we will prepare a quotation.",
+                  "Products and plans will appear here as the catalogue is published. Until then, browse the full catalogue or send us your list for a quotation.",
                 links: [
                   { href: "/store", label: "Visit the store", primary: true },
                   { href: "/products", label: "Browse the full catalogue" },
@@ -141,7 +141,7 @@ export function buildHomeStoreSectionSpec(
         properties: {
           title: "Need something that is not listed?",
           description:
-            "HACIEN supplies the full catalogue: send your list, your specifications, or your deadline, and we will prepare a quotation.",
+            "Send your list, specifications, or deadline, and we will prepare a quotation.",
           // The homepage's settled button tier (run 131, finding F-2).
           buttonTier: "52",
         },

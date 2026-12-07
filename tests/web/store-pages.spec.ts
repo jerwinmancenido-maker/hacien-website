@@ -345,6 +345,42 @@ describe("homepage store section (Slice 4)", () => {
     expect(html).not.toContain("Fixture Legacy Entry");
   });
 
+  it("the section's visible copy fits the per-screen word budget (run 131, #1720)", () => {
+    // Every visible string of the zero-entry section: the heading
+    // (eyebrow, title, intro), the empty state's heading, text and
+    // link labels, the closing band's title and description, and the
+    // band's own button labels (rendered by CTABand itself, not the
+    // spec). Ceiling: the Hallmark ~80-words-per-screen budget, stated
+    // here as 90 to cover the section's fixed labels.
+    const spec = buildHomeStoreSectionSpec([]);
+    const [heading, emptyState, band] = spec.components;
+    const props = (node: (typeof spec.components)[number]) =>
+      node.properties as Record<string, unknown>;
+    const strings: string[] = [
+      props(heading).eyebrow as string,
+      props(heading).title as string,
+      props(heading).description as string,
+      props(emptyState).emptyHeading as string,
+      props(emptyState).emptyText as string,
+      ...((props(emptyState).links as { label: string }[]).map((link) => link.label) ?? []),
+      props(band).title as string,
+      props(band).description as string,
+      "Request a Quote",
+      "Contact",
+    ];
+    const words = strings
+      .join(" ")
+      .split(/\s+/)
+      .filter((word) => word.length > 0);
+    expect(words.length).toBeLessThanOrEqual(90);
+    // The trim keeps the honest content: sourced per order, anything
+    // requestable as a quotation, products arriving as the catalogue
+    // is published.
+    expect(props(heading).description as string).toContain("sourced per order");
+    expect(props(heading).description as string).toContain("requested as a formal quotation");
+    expect(props(emptyState).emptyText as string).toContain("as the catalogue is published");
+  });
+
   it("the section copy carries no prepaid or checkout wording (G14 sweep)", () => {
     const copy = JSON.stringify(buildHomeStoreSectionSpec()).toLowerCase();
     for (const banned of ["buy", "order now", "checkout", "pay", "payment", "in stock", "prepaid"]) {
