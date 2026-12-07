@@ -8,6 +8,12 @@ import { sendStaffNotificationEmail } from "@/lib/email/staff-notification";
 import { getClientIp } from "@/lib/security/client-ip";
 import { redis } from "@/lib/redis/upstash";
 import { validateInquiryPayload } from "@/lib/validation/inquiry";
+import {
+  deriveSubmissionIdempotencyKey,
+  getGatewayApiKey,
+  getGatewayAuthHeaders,
+  getGatewayBaseUrl,
+} from "@/lib/gateway/gateway-client";
 
 const RATE_LIMIT_WINDOW_MS = 60_000; // 1 minute
 const RATE_LIMIT_MAX = 10; // max submissions per window per IP (updated to 10 per 360-degree audit)
@@ -177,37 +183,47 @@ function getGatewaySubmissionType(formType: string) {
   return "CONTACT";
 }
 
-function getGatewayUrl() {
-  let url = (
-    process.env.HACIEN_GATEWAY_API_URL ||
-    process.env.HACIEN_API_PUBLIC_URL ||
-    "http://localhost:4101/api/v1"
-  ).replace(/\/+$/, "");
-
-  if (!url.endsWith("/api/v1")) {
-    url = `${url}/api/v1`;
-  }
-  return url;
-}
-
 async function submitToGateway(formData: Record<string, unknown>, ip: string) {
   const formType = getString(formData.type) || "Website Inquiry";
-  const gatewayUrl = getGatewayUrl();
+  const gatewayUrl = getGatewayBaseUrl();
+
+  // The leads intake requires the Bearer <redacted> on every call. With no
+  // key configured the submission fails closed — never an unauthenticated
+  // send — returning the same message an unreachable gateway produces:
+  // there the fetch throws and lands in sendInquiryEmail's catch, which
+  // returns this same string, so the visitor cannot tell the two apart.
+  const authHeaders = getGatewayAuthHeaders();
+  if (!authHeaders) {
+    console.error("Gateway: API key is not configured; submission not sent.");
+    return {
+      success: false,
+      error: "Unable to send RFQ. Please try again later.",
+    };
+  }
+
+  const submissionType = getGatewaySubmissionType(formType);
+  const payload = {
+    ...formData,
+    turnstileToken: undefined,
+    website: undefined,
+    formStartedAt: undefined,
+    gatewayPrinciple:
+      "Universal intake: catalog products are optional; Gateway review is mandatory before Opportunity creation.",
+  };
+
   const response = await fetch(`${gatewayUrl}/gateway/submissions`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
+      ...authHeaders,
+      // One key per visitor submission, derived from the submission's
+      // content, so a retry replays the first response at the intake
+      // instead of creating a duplicate lead.
+      "idempotency-key": deriveSubmissionIdempotencyKey(submissionType, payload, formData.formStartedAt),
     },
     body: JSON.stringify({
-      submissionType: getGatewaySubmissionType(formType),
-      payload: {
-        ...formData,
-        turnstileToken: undefined,
-        website: undefined,
-        formStartedAt: undefined,
-        gatewayPrinciple:
-          "Universal intake: catalog products are optional; Gateway review is mandatory before Opportunity creation.",
-      },
+      submissionType,
+      payload,
       sourceSurface: "WEBSITE",
       sourceUrl: getString(formData.sourceUrl),
       turnstileToken: getString(formData.turnstileToken),
@@ -229,7 +245,9 @@ async function submitToGateway(formData: Record<string, unknown>, ip: string) {
   const body = (await response.json().catch(() => null)) as {
     referenceNumber?: string;
     tracking?: { status?: string };
-    error?: string;
+    // Error bodies use the standard envelope — { ok: false, error:
+    // { code, message } } — so the message nests inside the error object.
+    error?: string | { code?: string; message?: string };
     message?: string;
   } | null;
 
@@ -237,7 +255,10 @@ async function submitToGateway(formData: Record<string, unknown>, ip: string) {
     console.error("Gateway: Submission failed.", {
       status: response.status,
       hasReference: Boolean(body?.referenceNumber),
-      message: body?.message || body?.error || "Gateway submission failed",
+      message:
+        body?.message ||
+        (typeof body?.error === "string" ? body.error : body?.error?.message) ||
+        "Gateway submission failed",
     });
     return {
       success: false,
@@ -375,6 +396,7 @@ export async function sendInquiryEmail(
       errorName: err instanceof Error ? err.name : "UnknownError",
       errorMessage: message,
       gatewayConfigured: Boolean(process.env.HACIEN_GATEWAY_API_URL),
+      gatewayKeyConfigured: Boolean(getGatewayApiKey()),
     });
 
     return {
