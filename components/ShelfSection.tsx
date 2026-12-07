@@ -1,9 +1,11 @@
 /**
  * ShelfSection — one shelf's area on a store surface (build plan,
- * Decision C catalog): its heading, the shelf's plain-words rules, and
- * the bound grid region of store cards. A shelf with no entries renders
- * its honest empty state instead — the rules, a plain statement that
- * nothing is listed yet, and the browsing + quotation routes. No
+ * Decision C catalog): its heading, the bound grid region of store
+ * cards, and the shelf's plain-words rules as one quiet strip BELOW
+ * the content (Review Board run 131, finding F2: the rules are
+ * subordinate reference copy, never the page's lead). A shelf with no
+ * entries renders its honest empty state instead: a plain statement
+ * that nothing is listed yet, and the browsing + quotation routes. No
  * placeholder products, no invented prices (plan, Slice 1).
  */
 
@@ -11,6 +13,7 @@ import Link from "next/link";
 
 import type { StoreProduct } from "@/data/products";
 import { SectionHeading } from "@/components/SectionHeading";
+import { RulesStrip } from "@/components/StoreRulesStrip";
 import { StoreProductCard } from "@/components/StoreProductCard";
 
 export interface ShelfLink {
@@ -33,7 +36,10 @@ export function ShelfSection({
   eyebrow?: string;
   title: string;
   description?: string;
-  rules: readonly string[];
+  /** The shelf's rules, rendered as the quiet strip below the content.
+   *  Omitted on the /store index, whose single store-wide strip is a
+   *  separate surface node below both shelf sections. */
+  rules?: readonly string[];
   products: readonly StoreProduct[];
   emptyHeading: string;
   emptyText: string;
@@ -53,16 +59,6 @@ export function ShelfSection({
     <section className="px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
         <SectionHeading eyebrow={eyebrow} title={title} description={description} />
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-          {rules.map((rule) => (
-            <li
-              key={rule}
-              className="rounded-lg border border-grey-200 bg-grey-50 px-4 py-3 text-sm leading-6 text-grey-700"
-            >
-              {rule}
-            </li>
-          ))}
-        </ul>
         {count > 0 ? (
           <div className={`mt-8 grid gap-6 ${gridCols}`}>
             {products.map((product) => (
@@ -70,7 +66,7 @@ export function ShelfSection({
             ))}
           </div>
         ) : (
-          <div className="mt-8 rounded-lg border border-grey-200 bg-white p-6 sm:p-8">
+          <div className="mt-8 rounded-[24px] border border-grey-200 bg-white p-6 sm:p-8">
             <h3 className="text-lg font-semibold text-ink">{emptyHeading}</h3>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-grey-600">{emptyText}</p>
             <div className="mt-5 flex flex-wrap gap-3">
@@ -96,6 +92,7 @@ export function ShelfSection({
             </div>
           </div>
         )}
+        {rules && rules.length > 0 ? <RulesStrip rules={rules} className="mt-10" /> : null}
       </div>
     </section>
   );

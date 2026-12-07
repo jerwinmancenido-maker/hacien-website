@@ -34,6 +34,7 @@ const EXPECTED_CATALOG_NAMES = [
   "StoreEmptyState",
   "StoreNotice",
   "StoreProductDetail",
+  "StoreRulesStrip",
   "TermSelector",
   "TrackLookup",
 ];

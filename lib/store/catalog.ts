@@ -36,6 +36,7 @@ import { QuoteRequestForm } from "@/components/QuoteRequestForm";
 import { SectionHeading } from "@/components/SectionHeading";
 import { ShelfSection } from "@/components/ShelfSection";
 import { StoreEmptyState } from "@/components/StoreEmptyState";
+import { StoreRulesStrip } from "@/components/StoreRulesStrip";
 import { StoreNotice } from "@/components/StoreNotice";
 import { StoreProductDetail } from "@/components/StoreProductDetail";
 import { TermSelector } from "@/components/TermSelector";
@@ -72,7 +73,7 @@ export const A2UI_CATALOG: Readonly<Record<string, CatalogEntry>> = {
     "highlights",
   ]),
   SectionHeading: entry(SectionHeading, ["eyebrow", "title", "description", "align", "as"]),
-  CTABand: entry(CTABand, ["title", "description"]),
+  CTABand: entry(CTABand, ["title", "description", "buttonTier"]),
   CategoryGuide: entry(CategoryGuide, ["guide", "categoryName"]),
   ProductCard: entry(ProductCard, ["product"]),
   ProductGrid: entry(ProductGrid, ["products"]),
@@ -123,5 +124,11 @@ export const A2UI_CATALOG: Readonly<Record<string, CatalogEntry>> = {
   // The store's empty-state block (Slice 4): the homepage launch
   // section names it between the section heading and the closing
   // band; its declared properties mirror ShelfSection's empty half.
-  StoreEmptyState: entry(StoreEmptyState, ["rules", "emptyHeading", "emptyText", "links"]),
+  StoreEmptyState: entry(StoreEmptyState, ["emptyHeading", "emptyText", "links"]),
+  // The store's rules as one quiet strip below a surface's content
+  // (run 131, finding F2): ShelfSection renders the same strip under
+  // its own content on the shelf listings; the /store index names
+  // this component below both shelf sections so the store-wide rules
+  // appear once on the page.
+  StoreRulesStrip: entry(StoreRulesStrip, ["rules"]),
 };

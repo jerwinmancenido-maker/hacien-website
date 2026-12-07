@@ -53,6 +53,7 @@ function shelfSectionNode(
   shelf: StoreShelf,
   entries: ReturnType<typeof storeProductsForShelf>,
   heading: { title: string; description?: string },
+  includeRules: boolean,
 ) {
   const isProducts = shelf === "products";
   return {
@@ -61,7 +62,12 @@ function shelfSectionNode(
       eyebrow: isProducts ? "Shelf 1" : "Shelf 2",
       title: heading.title,
       ...(heading.description ? { description: heading.description } : {}),
-      rules: isProducts ? PRODUCTS_RULES : SUBSCRIPTIONS_RULES,
+      // The shelf's rules ride the section only on the shelf's own
+      // listing page (rendered as the quiet strip below the content).
+      // On the /store index the sections carry no rules: the single
+      // store-wide strip below both sections replaces them (run 131,
+      // finding F2).
+      ...(includeRules ? { rules: isProducts ? PRODUCTS_RULES : SUBSCRIPTIONS_RULES } : {}),
       products: entries,
       emptyHeading: isProducts ? "No products are listed yet" : "No plans are listed yet",
       emptyText: isProducts
@@ -85,7 +91,7 @@ const STORE_WIDE_RULES: readonly string[] = [
  * existing homepage, which is not otherwise converted (Decision C). The
  * block is data-driven, like every other store surface: it branches on
  * the visible catalogue through the selectors, so at zero entries it is
- * the store's honest empty-state/rules block and NO ProductGrid is
+ * the store's honest empty-state block and NO ProductGrid is
  * rendered — the block states plainly that nothing is listed yet. Once
  * visible entries exist the block is the ProductGrid over them (plan
  * §2), so the section can never claim an empty store over a populated
@@ -120,7 +126,6 @@ export function buildHomeStoreSectionSpec(
             {
               name: "StoreEmptyState",
               properties: {
-                rules: STORE_WIDE_RULES,
                 emptyHeading: "No products are listed yet",
                 emptyText:
                   "The first priced products and plans will appear in the store as the catalogue is published. Until then, the full range is in the catalogue — browse it, or send us your list and we will prepare a quotation.",
@@ -137,6 +142,8 @@ export function buildHomeStoreSectionSpec(
           title: "Need something that is not listed?",
           description:
             "HACIEN supplies the full catalogue — send your list, your specifications, or your deadline, and we will prepare a quotation.",
+          // The homepage's settled button tier (run 131, finding F-2).
+          buttonTier: "52",
         },
       },
     ],
@@ -160,34 +167,34 @@ export function buildStoreIndexSpec(
           image: "office",
           primaryAction: { href: "/store/products", label: "Browse products" },
           secondaryAction: { href: "/store/subscriptions", label: "Browse subscriptions" },
-          highlights: [
-            {
-              label: "Firm means firm",
-              text: "Where a price is marked firm, that is the exact selling price for the item.",
-            },
-            {
-              label: "Sourced per order",
-              text: "We hold no stock. Every item is sourced for your order after you enquire.",
-            },
-            {
-              label: "Quotation always open",
-              text: "Prefer a formal quotation? Every item can be requested that way instead.",
-            },
-            {
-              label: "Subscriptions by enquiry",
-              text: "Plans show their prices per term; getting started begins with an enquiry.",
-            },
-          ],
+          // No hero highlight cards: they carried the store's rules
+          // ahead of the content (run 131, finding F2). The rules sit
+          // in the single quiet strip below both shelf sections.
+          highlights: [],
         },
       },
-      shelfSectionNode("products", storeProductsForShelf("products", list), {
-        title: "Products",
-        description: "Hardware and equipment, priced where a price is committed.",
-      }),
-      shelfSectionNode("subscriptions", storeProductsForShelf("subscriptions", list), {
-        title: "Software & subscriptions",
-        description: "Fixed-price software plans, shown for enquiry.",
-      }),
+      shelfSectionNode(
+        "products",
+        storeProductsForShelf("products", list),
+        {
+          title: "Products",
+          description: "Hardware and equipment, priced where a price is committed.",
+        },
+        false,
+      ),
+      shelfSectionNode(
+        "subscriptions",
+        storeProductsForShelf("subscriptions", list),
+        {
+          title: "Software & subscriptions",
+          description: "Fixed-price software plans, shown for enquiry.",
+        },
+        false,
+      ),
+      {
+        name: "StoreRulesStrip",
+        properties: { rules: STORE_WIDE_RULES },
+      },
       {
         name: "CTABand",
         properties: {
@@ -265,9 +272,14 @@ export function buildShelfListingSpec(
           highlights: [],
         },
       },
-      shelfSectionNode(shelf, storeProductsForShelf(shelf, list), {
-        title: isProducts ? "Listed products" : "Listed plans",
-      }),
+      shelfSectionNode(
+        shelf,
+        storeProductsForShelf(shelf, list),
+        {
+          title: isProducts ? "Listed products" : "Listed plans",
+        },
+        true,
+      ),
       {
         name: "CTABand",
         properties: {

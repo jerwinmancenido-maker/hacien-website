@@ -149,19 +149,25 @@ describe("store specs (Slice 1)", () => {
     expect(validateSpec(buildStoreIndexSpec(FIXTURES))).toEqual([]);
   });
 
-  it("the index spec is hero + both shelf sections + the quotation band", () => {
+  it("the index spec is hero + both shelf sections + the rules strip + the quotation band", () => {
     const names = buildStoreIndexSpec().components.map((node) => node.name);
-    expect(names).toEqual(["PageHero", "ShelfSection", "ShelfSection", "CTABand"]);
+    expect(names).toEqual(["PageHero", "ShelfSection", "ShelfSection", "StoreRulesStrip", "CTABand"]);
   });
 });
 
 describe("store pages with today's data (no store entries)", () => {
-  it("the index renders both shelves' rules and their honest empty states", () => {
+  it("the index renders both shelves' honest empty states, with the rules once, below them", () => {
     const html = render(buildStoreIndexSpec());
     expect(html).toContain("No products are listed yet");
     expect(html).toContain("No plans are listed yet");
-    expect(html).toContain("A firm price is the exact selling price for the item.");
-    expect(html).toContain("This shelf is display and enquiry only");
+    // Run 131, finding F2: the store-wide rules appear ONCE on the
+    // index, in the quiet strip below both shelf sections — the
+    // per-shelf rule sets and the hero rule cards are gone.
+    const firmRule = "A firm price is the exact selling price for the item.";
+    expect(html.split(firmRule)).toHaveLength(2);
+    expect(html.indexOf(firmRule)).toBeGreaterThan(html.indexOf("No plans are listed yet"));
+    expect(html).not.toContain("This shelf is display and enquiry only");
+    expect(html).not.toContain("Firm means firm");
     // No prices exist to render, and no legacy catalogue entry leaks in.
     expect(html).not.toContain("₱");
     for (const legacy of legacyProducts.slice(0, 5)) {
@@ -169,9 +175,22 @@ describe("store pages with today's data (no store entries)", () => {
     }
   });
 
-  it("each shelf listing renders its own empty state", () => {
-    expect(render(buildShelfListingSpec("products"))).toContain("No products are listed yet");
-    expect(render(buildShelfListingSpec("subscriptions"))).toContain("No plans are listed yet");
+  it("each shelf listing renders its own empty state, with its rules below it", () => {
+    const productsHtml = render(buildShelfListingSpec("products"));
+    expect(productsHtml).toContain("No products are listed yet");
+    // The shelf's rules sit below the listing/empty-state block, once.
+    const firmRule = "A firm price is the exact selling price for the item.";
+    expect(productsHtml.split(firmRule)).toHaveLength(2);
+    expect(productsHtml.indexOf(firmRule)).toBeGreaterThan(
+      productsHtml.indexOf("No products are listed yet"),
+    );
+    const subscriptionsHtml = render(buildShelfListingSpec("subscriptions"));
+    expect(subscriptionsHtml).toContain("No plans are listed yet");
+    const plansRule = "Plans are listed with the selling price per term, for enquiry.";
+    expect(subscriptionsHtml.split(plansRule)).toHaveLength(2);
+    expect(subscriptionsHtml.indexOf(plansRule)).toBeGreaterThan(
+      subscriptionsHtml.indexOf("No plans are listed yet"),
+    );
   });
 });
 
@@ -296,7 +315,10 @@ describe("homepage store section (Slice 4)", () => {
     const html = render(buildHomeStoreSectionSpec([legacyEntry]));
     expect(html).toContain("The HACIEN store");
     expect(html).toContain("No products are listed yet");
-    expect(html).toContain("A firm price is the exact selling price for the item.");
+    // Run 131, finding F2: no rule chips in the homepage section —
+    // the store's rules live on the store surfaces only.
+    expect(html).not.toContain("A firm price is the exact selling price for the item.");
+    expect(html).not.toContain("Subscription plans are listed with the selling price per term");
     expect(html).toContain('href="/store"');
     expect(html).toContain("Visit the store");
     expect(html).toContain('href="/quote"');
