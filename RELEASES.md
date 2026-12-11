@@ -2,6 +2,19 @@
 
 One entry per live deploy, newest first. Every deploy ships under a version with a note (Jerwin's rule, 2026-12-01).
 
+## v9.7 — 2026-12-12
+- PRs: #135 "fix(copy): scrub distributor-channel wording from public copy and chat facts" (PR head 7a3a657b2c46cb563b32c13ace7b9ecb8be614d3; squash-merged as 42ff40522ae3312f035ee3472ec0292cf0b30ffe)
+- Head (main): 42ff40522ae3312f035ee3472ec0292cf0b30ffe
+- Deployed: 2026-12-12 — Hostinger deployment 01a2666f-8584-7906-8e0c-3cc6d46b965c, started 02:48:34 PHT, completed 02:50 PHT, Completed + Current
+- Auto-deployment note: the merge push deployed itself — hPanel auto-deployment was found ON again at merge time, contrary to Jerwin's standing OFF ruling (verified OFF twice before; when and by whom it was switched back on is unknown — the third unexplained occurrence). Jerwin turned it OFF himself minutes later and the OFF state was verified read-only the same morning. The deployment itself is the intended release: the exact merged head, Completed + Current, live-verified below.
+- Added: none
+- Changed: 7 copy lines in 5 files — the /quote hero, the /products hero and its "Sourced per order" card, the home and about heroes (lib/cms/content.ts), the brands fact line (data/companyContact.ts) and the AI chat's voice line (lib/ai/knowledge.ts): channel clauses replaced with generic wording ("confirms the exact model", "sourced through authorized channels"); every promise, number and timeframe kept word-for-word
+- Fixed: public marketing copy and the chat's own facts named HACIEN's distribution channel ("distributors" / "authorized Philippine distributors") — a confidentiality defect: public copy confirms what HACIEN sells, never its sourcing channels. The chat voice line now also matches its own SOURCING guard rule ("authorized channels")
+- Removed: none
+- Release gate: full gate at the exact shipping head (lint 0 · tsc 0 · tests 834/834, 75 files · build 0); independent cold reviewer CLEAR; GitHub Actions green (verify + CodeQL); live verification PASS (/, /quote, /products, /about all serve the new copy; the old distributor strings read zero on those surfaces)
+- Tag: v9.7 (on the merge commit 42ff40522ae3312f035ee3472ec0292cf0b30ffe)
+- Rollback target: v9.6 (b4fad2b0fb0caaaae496d9c799e30ff719828d2e)
+
 ## v9.6 — 2026-12-07
 - PRs: #133 "Store Phase 0 Slice 4: shell launch (store goes public, empty)" (PR head 1471550ef75422c50dfaf505d69c5d9056a822f1; squash-merged as b4fad2b0fb0caaaae496d9c799e30ff719828d2e). Also carries #132 "Connect-direct PR 6: gateway Bearer auth + derived Idempotency-Key" (merged as e230ebca5b5235452d27a0994101ab6251b1e262), whose code first reached live at 11:31 PHT the same day as an unversioned intermediate state via Git auto-deployment (see the auto-deployment note) and is versioned under this release.
 - Head (main): b4fad2b0fb0caaaae496d9c799e30ff719828d2e
