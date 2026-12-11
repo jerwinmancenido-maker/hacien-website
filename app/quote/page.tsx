@@ -19,7 +19,7 @@ export default function QuotePage() {
       <PremiumPageHero
         eyebrow="Quotation request"
         title="Request a quotation."
-        description="Send a list, a specification, or a purchase request. HACIEN confirms the model with distributors and replies within 1 business day. You do not need a finished bid document to start."
+        description="Send a list, a specification, or a purchase request. HACIEN confirms the exact model and replies within 1 business day. You do not need a finished bid document to start."
         image="commandCenter"
         primaryAction={{ href: "#start-chat", label: "Request a Quote" }}
         secondaryAction={{ href: "/products", label: "Product list" }}

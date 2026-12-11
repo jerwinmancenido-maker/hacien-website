@@ -23,7 +23,7 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 const supportNotes = [
-  ["Sourced per order", "Tell us the model or requirement. HACIEN checks authorized Philippine distributors and confirms the exact model, lead time, and price in a formal quotation. Every order is checked fresh, so no price or availability is assumed before that check."],
+  ["Sourced per order", "Tell us the model or requirement. HACIEN confirms the exact model, lead time, and price in a formal quotation. Every order is checked fresh, so no price or availability is assumed before that check."],
   ["Quote-first review", "Exact models, quantities, warranty, lead time, delivery conditions, and commercial terms are confirmed through formal quotation."],
   ["Open-ended requirements", "Customers may send a product name, BOQ, specification, existing quote, picture, spreadsheet, or a plain description of the need."],
 ];
@@ -58,7 +58,7 @@ export default async function ProductsPage() {
       <PremiumPageHero
         eyebrow="Technology RFQ Builder"
         title="IT Products & Equipment for Philippine Offices"
-        description="Describe the computers, network, power, cameras, or software in your own words, or attach a list. HACIEN checks distributors and sends a quotation within 1 business day. Category pages explain the specifications worth deciding first."
+        description="Describe the computers, network, power, cameras, or software in your own words, or attach a list. HACIEN confirms the exact model and sends a quotation within 1 business day. Category pages explain the specifications worth deciding first."
         image="workstation"
         primaryAction={{ href: "/quote", label: "Request a Quote" }}
         secondaryAction={{ href: "/solutions", label: "Explore Solutions" }}

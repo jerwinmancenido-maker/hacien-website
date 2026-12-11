@@ -315,7 +315,7 @@ const homepageContent: CmsHomeContent = {
     eyebrow: "IT supplier Philippines",
     title: "IT supply for offices, schools, and agencies",
     description:
-      "HACIEN Information Technology Solutions is a DTI-registered IT supplier in Ortigas, Pasig, and a PhilGEPS-registered supplier for private companies and government agencies. Describe the computers, network, power, security, or software you need. HACIEN checks Philippine distributors and sends a quotation within 1 business day.",
+      "HACIEN Information Technology Solutions is a DTI-registered IT supplier in Ortigas, Pasig, and a PhilGEPS-registered supplier for private companies and government agencies. Describe the computers, network, power, security, or software you need. HACIEN confirms the exact model and sends a quotation within 1 business day.",
     image: "commandCenter",
     primaryAction: { href: "/quote", label: "Request a Quote" },
     secondaryAction: { href: "/contact", label: "Contact" },
@@ -394,7 +394,7 @@ const aboutContent: CmsAboutContent = {
     eyebrow: "Company",
     title: "About HACIEN.",
     description:
-      "HACIEN Information Technology Solutions supplies and integrates IT for private companies, schools, and government agencies from Ortigas Center, Pasig City. The work is quotation-driven: you describe the requirement, HACIEN confirms the model with distributors, and the quotation states the terms.",
+      "HACIEN Information Technology Solutions supplies and integrates IT for private companies, schools, and government agencies from Ortigas Center, Pasig City. The work is quotation-driven: you describe the requirement, HACIEN confirms the exact model, and the quotation states the terms.",
     image: "workspace",
     primaryAction: { href: "/quote", label: "Request a Quote" },
     secondaryAction: { href: "/contact", label: "Contact" },
