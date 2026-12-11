@@ -201,7 +201,7 @@ export const brandsSummaryLine = "more than 70 leading brands";
 
 export const brandPhrases = [
   "leading industrial tool and hardware brands upon client specification",
-  "sourced via authorized Philippine distributors",
+  "sourced through authorized channels",
 ] as const;
 
 export const brandsLine = [...carriedBrands, ...brandPhrases].join(", ");
