@@ -2,6 +2,19 @@
 
 One entry per live deploy, newest first. Every deploy ships under a version with a note (Jerwin's rule, 2026-12-01).
 
+## v9.7.1 — 2026-12-14
+- PRs: #137 "fix(industries): replace repealed procurement mode names (B3)" (PR head d34d06f; squash-merged as bfaea73e76ba802a9ab2e17fd718d84a75c63af3)
+- Head (main): bfaea73e76ba802a9ab2e17fd718d84a75c63af3
+- Deployed: 2026-12-14 — Hostinger build 01a270c4-21c3-70fd-a078-8777e29a1c72, started 02:57:11 PHT, Completed + Current at 02:58 PHT; manual redeploy in hPanel with no settings changed
+- Auto-deployment note: OFF in effect — the merge produced no deployment on its own, and the deploy was triggered manually. No explicit auto-deployment toggle is present in the current hPanel UI for this site (searched during the deploy); the OFF behaviour is proven by the merge not deploying.
+- Added: none
+- Changed: 2 copy lines on /industries — the Government card (lib/cms/content.ts) and the government brief (data/buyerCopy.ts): the procurement mode list "(Shopping, Small Value Procurement, and Public Bidding)" now reads "(competitive bidding and small value procurement)". Plain wording; no law citation added to the page, per Jerwin's condition.
+- Fixed: the live /industries page named procurement modes the current law repealed (OpenBot decision item B3; Jerwin's fix go, 2026-12-14). The replacement names are the current modes per the settled P8 research record.
+- Removed: none
+- Release gate: full gate at the exact PR head d34d06f (lint 0 · tsc 0 · tests 834/834, 75 files · build 0); cold reviewer CLEAR on the copy (its one mechanical note — build-generated config dirt — was restored before commit); scenario hunter: no blocking findings; GitHub Actions green (verify + CodeQL); live verification PASS (own fetch of /industries: the new wording is served and "Public Bidding" reads zero)
+- Tag: v9.7.1 (on the merge commit bfaea73e76ba802a9ab2e17fd718d84a75c63af3)
+- Rollback target: v9.7 (42ff40522ae3312f035ee3472ec0292cf0b30ffe)
+
 ## v9.7 — 2026-12-12
 - PRs: #135 "fix(copy): scrub distributor-channel wording from public copy and chat facts" (PR head 7a3a657b2c46cb563b32c13ace7b9ecb8be614d3; squash-merged as 42ff40522ae3312f035ee3472ec0292cf0b30ffe)
 - Head (main): 42ff40522ae3312f035ee3472ec0292cf0b30ffe
