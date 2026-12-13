@@ -15,7 +15,7 @@ export const industryBriefs: BuyerBrief[] = [
     title: "Government offices, LGUs, and state schools",
     paragraphs: [
       "HACIEN is a PhilGEPS-registered supplier. National agencies, local governments, state universities and colleges, and government-owned corporations can send a purchase request the same way a private office does: through the quotation chat, with the technical specifications attached.",
-      "The modes buyers already use — shopping, small value procurement, and public bidding — need the same discipline on the quotation. Each line needs a description a receiving clerk can match, a quantity, and a unit. When the request asks for a conforme, HACIEN signs it only for the items the quotation covers. Sales invoices, delivery receipts with an itemized packing list, and collection receipts are part of how those orders are closed, as the industry cards on this page already state.",
+      "The modes buyers already use — competitive bidding and small value procurement — need the same discipline on the quotation. Each line needs a description a receiving clerk can match, a quantity, and a unit. When the request asks for a conforme, HACIEN signs it only for the items the quotation covers. Sales invoices, delivery receipts with an itemized packing list, and collection receipts are part of how those orders are closed, as the industry cards on this page already state.",
       "Registration numbers are not printed here. DTI, BIR, Mayor's permit, and PhilGEPS papers are provided on private request when an accreditation packet needs them.",
     ],
     points: [

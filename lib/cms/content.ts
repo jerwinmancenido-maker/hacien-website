@@ -516,7 +516,7 @@ const industriesContent: CmsIndustriesContent = {
       {
         title: "Government",
         text:
-          "Supplying NGAs, LGUs, SUCs, and GOCCs under PhilGEPS Registration (Shopping, Small Value Procurement, and Public Bidding) with complete BIR Sales Invoices, Delivery Receipts with itemized Packing Lists, and Collection Receipts. Send the technical specifications and the delivery site. When you need a conforme, HACIEN signs it for the lines the quotation covers. Registration papers are provided on private request, not published here.",
+          "Supplying NGAs, LGUs, SUCs, and GOCCs under PhilGEPS Registration (competitive bidding and small value procurement) with complete BIR Sales Invoices, Delivery Receipts with itemized Packing Lists, and Collection Receipts. Send the technical specifications and the delivery site. When you need a conforme, HACIEN signs it for the lines the quotation covers. Registration papers are provided on private request, not published here.",
       },
       {
         title: "Corporate & Commercial",
