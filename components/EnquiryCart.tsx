@@ -42,14 +42,17 @@ import { StoreNotice } from "@/components/StoreNotice";
 import { TurnstileField } from "@/components/TurnstileField";
 import { useEnquiryList } from "@/components/EnquiryListProvider";
 import { buildEnquirySubmission } from "@/lib/store/enquiry-list";
+import { SUBSCRIPTIONS_SHELF_ENABLED } from "@/lib/store/flags";
 import { INQUIRY_EMAIL_PATTERN } from "@/lib/validation/inquiry";
 
 const SHELF_LABELS: Record<StoreShelf, string> = {
   products: "Products",
-  subscriptions: "Subscriptions",
+  subscriptions: "Software licences",
 };
 
-const SHELVES = Object.keys(SHELF_LABELS) as StoreShelf[];
+// While the second shelf is off (P-4d) the list has one shelf: no shelf
+// tabs render, and the second shelf is never named or linked.
+const SHELVES: StoreShelf[] = SUBSCRIPTIONS_SHELF_ENABLED ? ["products", "subscriptions"] : ["products"];
 
 type SubmitState =
   | { kind: "idle" }
@@ -63,7 +66,7 @@ const labelClass = "block text-sm font-semibold text-grey-700 mb-1";
 export function EnquiryCart({ turnstileSiteKey }: { turnstileSiteKey: string }) {
   const { resolved, removeLines } = useEnquiryList();
   const [activeShelf, setActiveShelf] = useState<StoreShelf>(() =>
-    resolved.products.length > 0 || resolved.subscriptions.length === 0
+    !SUBSCRIPTIONS_SHELF_ENABLED || resolved.products.length > 0 || resolved.subscriptions.length === 0
       ? "products"
       : "subscriptions",
   );
@@ -88,7 +91,7 @@ export function EnquiryCart({ turnstileSiteKey }: { turnstileSiteKey: string }) 
   const readyLines = lines.filter((line) => line.state === "ready");
   const staleCount = lines.length - readyLines.length;
   const otherShelf: StoreShelf = activeShelf === "products" ? "subscriptions" : "products";
-  const otherCount = resolved[otherShelf].length;
+  const otherCount = SUBSCRIPTIONS_SHELF_ENABLED ? resolved[otherShelf].length : 0;
 
   const setField =
     (field: keyof typeof contact) =>
@@ -189,6 +192,7 @@ export function EnquiryCart({ turnstileSiteKey }: { turnstileSiteKey: string }) 
   return (
     <section className="px-4 py-10 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
+        {SHELVES.length > 1 ? (
         <div
           className="grid grid-cols-2 gap-2 text-sm font-semibold sm:max-w-md"
           role="tablist"
@@ -221,8 +225,14 @@ export function EnquiryCart({ turnstileSiteKey }: { turnstileSiteKey: string }) 
             );
           })}
         </div>
+        ) : null}
 
-        <div role="tabpanel" id="enquiry-panel" aria-labelledby={`enquiry-tab-${activeShelf}`}>
+        <div
+          {...(SHELVES.length > 1
+            ? { role: "tabpanel", "aria-labelledby": `enquiry-tab-${activeShelf}` }
+            : {})}
+          id="enquiry-panel"
+        >
           {otherCount > 0 ? (
             <div className="mt-6">
               <StoreNotice

@@ -157,8 +157,9 @@ describe("store selectors", () => {
     ]);
   });
 
-  it("visibleStoreProducts excludes hidden entries", () => {
-    expect(visibleStoreProducts(list).map((entry) => entry.slug)).toEqual([
+  it("visibleStoreProducts excludes hidden entries, and the second shelf while its flag is off (P-4d)", () => {
+    expect(visibleStoreProducts(list).map((entry) => entry.slug)).toEqual(["test-store-item"]);
+    expect(visibleStoreProducts(list, true).map((entry) => entry.slug)).toEqual([
       "test-store-item",
       "test-plan",
     ]);
@@ -168,9 +169,9 @@ describe("store selectors", () => {
     expect(storeProductsForShelf("products", list).map((entry) => entry.slug)).toEqual([
       "test-store-item",
     ]);
-    expect(
-      storeProductsForShelf("subscriptions", list).map((entry) => entry.slug),
-    ).toEqual(["test-plan"]);
+    // The second shelf is off: nothing on it is visible (its ON state
+    // is pinned in store-licences-shelf.spec.ts).
+    expect(storeProductsForShelf("subscriptions", list).map((entry) => entry.slug)).toEqual([]);
   });
 
   it("a subscriptions entry with no billingShape appears on no store surface", () => {

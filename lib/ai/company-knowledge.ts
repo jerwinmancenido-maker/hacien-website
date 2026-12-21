@@ -29,7 +29,7 @@ export function buildCompanyKnowledge(): string {
         return `${category.name} — ${category.summary} Profiles: ${names}.`;
       })
       .join(" ")}`,
-    `Quotation page: describe the product, quantity, delivery location, and deadline. Every request is reviewed before a quotation is prepared. No online payment is collected. A reference number is issued after the request is sent. ${billingSettings.quote_validity_disclaimer}`,
+    `Quotation page: describe the product, quantity, delivery location, and deadline. Every request is reviewed before a quotation is prepared. No payment is taken just for sending a request. A reference number is issued after the request is sent. ${billingSettings.quote_validity_disclaimer}`,
     `Operating platform, not for sale: ${PLATFORM.join(" ")}`,
   ].join("\n");
 }

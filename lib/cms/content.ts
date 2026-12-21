@@ -257,7 +257,7 @@ const navigationContent: CmsNavigationContent = {
   },
   footer: {
     statement:
-      "IT supplier in Ortigas, Pasig. Computers, networks, power, security, software, and the papers a quotation needs. Availability and price are confirmed in the quotation, not on this website.",
+      "IT supplier in Ortigas, Pasig. Computers, networks, power, security, software, and the papers a quotation needs. All prices are in Philippine pesos (PHP). Final price and availability are confirmed in your written quotation.",
     groups: [
       {
         title: "Company",
@@ -561,8 +561,8 @@ const faqContent: CmsFaqContent = {
     secondaryAction: { href: "/support", label: "Get support" },
     highlights: [
       { label: "RFQ-first", text: "Requests are reviewed before business records." },
-      { label: "No checkout claim", text: "Live online payment is not claimed here." },
-      { label: "Document caution", text: "Official records require approved evidence." },
+      { label: "Online payment", text: "Online payment in PHP via PayMongo for confirmed orders" },
+      { label: "Official documents", text: "Official invoices and receipts are issued by HACIEN" },
       { label: "Support path", text: "Track and follow up with the request reference." },
     ],
   },

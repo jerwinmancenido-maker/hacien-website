@@ -3,6 +3,14 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// These specs pin the cart as it behaves with the second shelf switched
+// on: the shelf is built but OFF in production (Stage 1, P-4d), and its
+// OFF-state cart is pinned in store-licences-shelf.spec.ts.
+vi.mock("@/lib/store/flags", () => ({
+  SUBSCRIPTIONS_SHELF_ENABLED: true,
+  SOFTWARE_LICENCES_SHELF_NAME: "1-year annual software licences (one-time payment, manual renewal)",
+}));
+
 vi.mock("@/app/actions/send-inquiry", () => ({
   sendInquiryEmail: vi.fn(),
 }));
@@ -223,9 +231,9 @@ describe("EnquiryCart (Slice 3)", () => {
     expect(text()).toContain("Fixture Firm Laptop");
     expect(text()).toContain("SKU: TST-SKU-001");
     expect(text()).toContain("₱1,234.50");
-    expect(text()).toContain("You also have an enquiry list for subscriptions with 1 item");
+    expect(text()).toContain("You also have an enquiry list for software licences with 1 item");
 
-    clickButton("Subscriptions (1)");
+    clickButton("Software licences (1)");
     expect(text()).toContain("Fixture Office Plan");
     expect(text()).toContain("Term: Annual");
     expect(text()).toContain("Seats: 10");
@@ -380,7 +388,7 @@ describe("EnquiryCart (Slice 3)", () => {
     expect(panel?.id).toBe("enquiry-panel");
     expect(panel?.getAttribute("aria-labelledby")).toBe("enquiry-tab-products");
 
-    clickButton("Subscriptions (1)");
+    clickButton("Software licences (1)");
     expect(tabs().map((tab) => tab.tabIndex)).toEqual([-1, 0]);
     expect(
       container?.querySelector('[role="tabpanel"]')?.getAttribute("aria-labelledby"),

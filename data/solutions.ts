@@ -337,7 +337,7 @@ export const solutions: Solution[] = [
     workflow: [
       { step: "Count users", detail: "HACIEN confirms active users and admins for each product." },
       { step: "Validate license terms", detail: "HACIEN checks plan tiers and license terms against vendor program rules." },
-      { step: "Quote subscriptions", detail: "HACIEN quotes the subscription, annual or monthly, for the confirmed user count." },
+      { step: "Quote subscriptions", detail: "HACIEN quotes the subscription term for the confirmed user count, as a one-time payment." },
       { step: "Support onboarding", detail: "HACIEN supports the onboarding details for the quoted subscriptions." },
     ],
     sections: [
@@ -351,7 +351,7 @@ export const solutions: Solution[] = [
       },
       {
         heading: "What to send",
-        body: "The product, the current user count, the renewal date if there is one, and whether you need annual or monthly billing.",
+        body: "The product, the current user count, the renewal date if there is one, and the term you need.",
       },
       {
         heading: "What HACIEN checks",

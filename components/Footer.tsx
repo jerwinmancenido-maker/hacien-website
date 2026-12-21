@@ -10,6 +10,11 @@ import { VA_FOCUS_ON_BAND, VA_WRAP } from "@/lib/variant-a";
 /** Second caption line. Shown even when BIR_RSN is unset. */
 export const birRmcCaption = "Issued under BIR RMC No. 38-2026";
 
+/** The business identity line (Stage 1, P-3d), shown on every page with
+ *  the footer. It names the business and its DTI registration only. */
+export const footerIdentityLine =
+  "HACIEN Information Technology Solutions — DTI-registered sole proprietorship (DTI Business Name No. 8278010)";
+
 /** BIR registration serial, read at build time. Unset omits the RSN. */
 export function birBadgeLabel(rsn: string | undefined = process.env.BIR_RSN) {
   const value = typeof rsn === "string" ? rsn.trim() : "";
@@ -103,14 +108,16 @@ export function Footer() {
 
         <div className="mt-9 flex flex-wrap items-center gap-x-4 gap-y-3">
           <Link href="/compliance" className={`inline-flex max-w-full rounded ${VA_FOCUS_ON_BAND}`}>
-            {/* Official BIR seal. Scale only: the file is served unaltered so the QR stays scannable. */}
+            {/* Official BIR seal, resized to 960x344 (Stage 1, 9.4b) with its QR payload verified
+                unchanged. Lazy, so it is never preloaded: it sits at the foot of every page. */}
             {/* eslint-disable-next-line @next/next/no-img-element -- BIR RMC No. 38-2026 requires the seal unaltered; next/image recompresses it */}
             <img
               src="/brand/bir-registration-badge.png"
               alt={birBadgeAlt()}
-              width={1626}
-              height={582}
+              width={960}
+              height={344}
               className="block h-auto w-auto max-h-[120px] max-w-full"
+              loading="lazy"
               decoding="async"
             />
           </Link>
@@ -121,7 +128,8 @@ export function Footer() {
         </div>
       </div>
       <div className="mt-9 px-6 pt-[18px] pb-[22px] text-center text-[12.5px] text-[#9AA1B1] shadow-[0_-1px_0_rgba(255,255,255,0.08)]">
-        <span>© {new Date().getFullYear()} HACIEN Information Technology Solutions. All rights reserved.</span>
+        <span className="block">{footerIdentityLine}</span>
+        <span className="mt-1 block">© {new Date().getFullYear()} HACIEN Information Technology Solutions. All rights reserved.</span>
       </div>
     </footer>
   );

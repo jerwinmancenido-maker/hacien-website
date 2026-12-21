@@ -27,6 +27,7 @@ import { CategoryGuide } from "@/components/CategoryGuide";
 import { ChatProductCards } from "@/components/ChatBubbles";
 import { CTABand } from "@/components/CTABand";
 import { EnquiryCart } from "@/components/EnquiryCart";
+import { IndicativePriceList } from "@/components/IndicativePriceList";
 import { PremiumPageHero } from "@/components/PremiumPageHero";
 import { PriceBlock } from "@/components/PriceBlock";
 import { ProductCard } from "@/components/ProductCard";
@@ -124,11 +125,14 @@ export const A2UI_CATALOG: Readonly<Record<string, CatalogEntry>> = {
   // The store's empty-state block (Slice 4): the homepage launch
   // section names it between the section heading and the closing
   // band; its declared properties mirror ShelfSection's empty half.
-  StoreEmptyState: entry(StoreEmptyState, ["emptyHeading", "emptyText", "links"]),
+  StoreEmptyState: entry(StoreEmptyState, ["emptyHeading", "emptyText", "links", "padded"]),
   // The store's rules as one quiet strip below a surface's content
   // (run 131, finding F2): ShelfSection renders the same strip under
   // its own content on the shelf listings; the /store index names
   // this component below both shelf sections so the store-wide rules
   // appear once on the page.
   StoreRulesStrip: entry(StoreRulesStrip, ["rules"]),
+  // The editorial indicative price list on /store/products (Stage 1,
+  // P-4): display copy above the feed shelf, built natively first.
+  IndicativePriceList: entry(IndicativePriceList, ["title", "label", "items"]),
 };

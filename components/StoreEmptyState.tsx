@@ -23,13 +23,16 @@ export function StoreEmptyState({
   emptyHeading,
   emptyText,
   links,
+  padded = false,
 }: {
   emptyHeading: string;
   emptyText: string;
   links: readonly ShelfLink[];
+  /** Add the store page's own section framing, for surfaces (the /store
+   *  index) where no parent section supplies it. */
+  padded?: boolean;
 }) {
-  return (
-    <div>
+  const panel = (
       <div className="rounded-[24px] border border-grey-200 bg-white p-6 sm:p-8">
         <h3 className="text-lg font-semibold text-ink">{emptyHeading}</h3>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-grey-600">{emptyText}</p>
@@ -55,6 +58,11 @@ export function StoreEmptyState({
           )}
         </div>
       </div>
-    </div>
+  );
+  if (!padded) return <div>{panel}</div>;
+  return (
+    <section className="px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl">{panel}</div>
+    </section>
   );
 }

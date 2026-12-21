@@ -14,6 +14,7 @@ import { metadata as storeIndexMetadata } from "@/app/store/page";
 import { metadata as storeProductsMetadata } from "@/app/store/products/page";
 import { metadata as storeSubscriptionsMetadata } from "@/app/store/subscriptions/page";
 import { catalogueProducts, products as legacyProducts, type Product } from "@/data/products";
+import { INDICATIVE_PRICE_LABEL, indicativePriceItems } from "@/data/indicativePriceList";
 import { getVisibleStoreProductBySlug, storeCatalogue, visibleStoreProducts } from "@/lib/store/catalogue";
 import { validateSpec, type SurfaceSpec } from "@/lib/store/spec";
 import {
@@ -154,48 +155,74 @@ describe("store specs (Slice 1)", () => {
     expect(validateSpec(buildStoreIndexSpec(FIXTURES))).toEqual([]);
   });
 
-  it("the index spec is hero + both shelf sections + the rules strip + the quotation band", () => {
+  it("the index spec is hero + the price-list link + the rules strip + the quotation band (Stage 1)", () => {
+    // P-4/P-4b: an empty shelf renders no section, and the second
+    // shelf is off (P-4d), so at zero entries the index names no
+    // ShelfSection at all.
     const names = buildStoreIndexSpec().components.map((node) => node.name);
-    expect(names).toEqual(["PageHero", "ShelfSection", "ShelfSection", "StoreRulesStrip", "CTABand"]);
+    expect(names).toEqual(["PageHero", "StoreEmptyState", "StoreRulesStrip", "CTABand"]);
   });
 });
 
 describe("store pages with today's data (no store entries)", () => {
-  it("the index renders both shelves' honest empty states, with the rules once, below them", () => {
+  const placeholders = [
+    "No products are listed yet",
+    "No plans are listed yet",
+    "will appear here as the catalogue is published",
+    "The store lists a first set of items",
+    "display and enquiry only",
+    "shown for enquiry",
+  ];
+
+  it("the index links to the indicative price list, with the rules once and no placeholder copy (P-4, P-4b)", () => {
     const html = render(buildStoreIndexSpec());
-    expect(html).toContain("No products are listed yet");
-    expect(html).toContain("No plans are listed yet");
-    // Run 131, finding F2: the store-wide rules appear ONCE on the
-    // index, in the quiet strip below both shelf sections — the
-    // per-shelf rule sets and the hero rule cards are gone.
+    for (const phrase of placeholders) expect(html).not.toContain(phrase);
+    expect(html).toContain('href="/store/products"');
+    expect(html).toContain("See indicative prices");
     const firmRule = "A firm price is the exact selling price for the item.";
     expect(html.split(firmRule)).toHaveLength(2);
-    expect(html.indexOf(firmRule)).toBeGreaterThan(html.indexOf("No plans are listed yet"));
-    expect(html).not.toContain("This shelf is display and enquiry only");
     expect(html).not.toContain("Firm means firm");
-    // No prices exist to render, and no legacy catalogue entry leaks in.
-    expect(html).not.toContain("₱");
     for (const legacy of legacyProducts.slice(0, 5)) {
       expect(html).not.toContain(legacy.name);
     }
   });
 
-  it("each shelf listing renders its own empty state, with its rules below it", () => {
-    const productsHtml = render(buildShelfListingSpec("products"));
-    expect(productsHtml).toContain("No products are listed yet");
-    // The shelf's rules sit below the listing/empty-state block, once.
+  it("the products listing leads with the verbatim indicative price list and shows no empty-state panel (P-4)", () => {
+    const html = render(buildShelfListingSpec("products"));
+    expect(html).toContain(INDICATIVE_PRICE_LABEL);
+    expect(indicativePriceItems).toHaveLength(8);
+    for (const item of indicativePriceItems) {
+      // React escapes the inch mark (") in the monitor names.
+      expect(html).toContain(item.name.replace(/"/g, "&quot;"));
+      expect(html).toContain(item.price);
+    }
+    expect(html).toContain("Dell PowerEdge R360 server (4C / 16GB / H355)");
+    expect(html).toContain("₱273,080");
+    expect(html).toContain("AWP AID2000 Pro LCD 2000VA UPS");
+    expect(html).toContain("₱7,900");
+    for (const phrase of placeholders) expect(html).not.toContain(phrase);
+    // The shelf's rules still close the page, once, below the list.
     const firmRule = "A firm price is the exact selling price for the item.";
-    expect(productsHtml.split(firmRule)).toHaveLength(2);
-    expect(productsHtml.indexOf(firmRule)).toBeGreaterThan(
-      productsHtml.indexOf("No products are listed yet"),
-    );
-    const subscriptionsHtml = render(buildShelfListingSpec("subscriptions"));
-    expect(subscriptionsHtml).toContain("No plans are listed yet");
-    const plansRule = "Plans are listed with the selling price per term, for enquiry.";
-    expect(subscriptionsHtml.split(plansRule)).toHaveLength(2);
-    expect(subscriptionsHtml.indexOf(plansRule)).toBeGreaterThan(
-      subscriptionsHtml.indexOf("No plans are listed yet"),
-    );
+    expect(html.split(firmRule)).toHaveLength(2);
+    expect(html.indexOf(firmRule)).toBeGreaterThan(html.indexOf("₱7,900"));
+  });
+
+  it("the price list names no supplier", () => {
+    const copy = JSON.stringify(indicativePriceItems).toLowerCase();
+    for (const supplier of ["supplier", "distributor", "via ", "from "]) {
+      expect(copy).not.toContain(supplier);
+    }
+  });
+});
+
+describe("the enquiry list with the second shelf off (P-4d)", () => {
+  it("shows one list with no shelf tabs, and never names or links the off shelf", () => {
+    const html = render(buildEnquiryListSpec("test-key"));
+    expect(html).not.toContain('role="tablist"');
+    for (const phrase of ["Subscriptions", "subscriptions", "Software licences", "Browse subscriptions"]) {
+      expect(html).not.toContain(phrase);
+    }
+    expect(html).toContain('href="/store/products"');
   });
 });
 
@@ -214,15 +241,15 @@ describe("store pages with fixture entries", () => {
     expect(html).not.toContain("₱999.00");
     // quote-only + firm → the price treatment survives (only the button goes, Slice 3)
     expect(html).toContain("₱2,500.00");
-    // Shelf-2 fixed plan → price, publisher, terms
-    expect(html).toContain("₱1,250.00");
-    expect(html).toContain("Fixture Publisher");
-    expect(html).toContain("Terms available: Monthly, Annual");
+    // The second shelf is off (P-4d): its fixed plan renders nowhere
+    // (its ON-state treatment is pinned in store-licences-shelf.spec).
+    expect(html).not.toContain("₱1,250.00");
+    expect(html).not.toContain("Fixture Publisher");
     // Slice 3 button dimension (Decision D via PriceBlock): exactly the
-    // addable entries carry the button — the firm laptop and the fixed
-    // plan. Indicative, on-quotation, consumption, and quote-only cards
+    // addable entries carry the button — here the firm laptop alone.
+    // Indicative, on-quotation, consumption, and quote-only cards
     // carry none.
-    expect(html.match(/Add to enquiry list/g)).toHaveLength(2);
+    expect(html.match(/Add to enquiry list/g)).toHaveLength(1);
   });
 
   it("hidden and legacy entries appear on no store surface", () => {
@@ -234,16 +261,16 @@ describe("store pages with fixture entries", () => {
     expect(subscriptionsHtml).not.toContain("Fixture Hidden Item");
   });
 
-  it("shelf listings show only their own shelf", () => {
+  it("shelf listings show only their own shelf, and the off shelf shows nothing", () => {
     const productsHtml = render(buildShelfListingSpec("products", FIXTURES));
     expect(productsHtml).toContain("Fixture Firm Laptop");
     expect(productsHtml).not.toContain("Fixture Office Plan");
-    const subscriptionsHtml = render(buildShelfListingSpec("subscriptions", FIXTURES));
-    expect(subscriptionsHtml).toContain("Fixture Office Plan");
-    expect(subscriptionsHtml).not.toContain("Fixture Firm Laptop");
-    // Each shelf's listing carries its own addable entry's button.
     expect(productsHtml).toContain("Add to enquiry list");
-    expect(subscriptionsHtml).toContain("Add to enquiry list");
+    // The feed shelf sits below the editorial price list (P-4).
+    expect(productsHtml.indexOf("Fixture Firm Laptop")).toBeGreaterThan(productsHtml.indexOf("₱7,900"));
+    const subscriptionsHtml = render(buildShelfListingSpec("subscriptions", FIXTURES));
+    expect(subscriptionsHtml).not.toContain("Fixture Office Plan");
+    expect(subscriptionsHtml).not.toContain("Fixture Firm Laptop");
   });
 
   it("cards link to the store template — and every link resolves (Slice 2)", () => {
@@ -251,10 +278,15 @@ describe("store pages with fixture entries", () => {
     // visible entry's card links to its template page, and the link
     // target resolves through the same selector the route uses — no
     // card ever points at a route that would 404.
-    const visible = [firmProduct, indicativeProduct, onQuotationProduct, quoteOnlyProduct, consumptionPlan, fixedPlan];
+    const visible = [firmProduct, indicativeProduct, onQuotationProduct, quoteOnlyProduct];
     for (const fixture of visible) {
       expect(html).toContain(`href="/store/${fixture.slug}"`);
       expect(getVisibleStoreProductBySlug(fixture.slug, FIXTURES)).toBeDefined();
+    }
+    // Second-shelf entries resolve to nothing while the shelf is off.
+    for (const fixture of [consumptionPlan, fixedPlan]) {
+      expect(html).not.toContain(`href="/store/${fixture.slug}"`);
+      expect(getVisibleStoreProductBySlug(fixture.slug, FIXTURES)).toBeUndefined();
     }
     // Hidden and legacy entries render no card, hence no link.
     expect(html).not.toContain(`/store/${hiddenProduct.slug}`);
@@ -276,9 +308,23 @@ describe("store pages with fixture entries", () => {
 
 describe("store routes at the Slice 4 shell launch (G4, as launched)", () => {
   it("the browse pages no longer carry noindex metadata", () => {
-    for (const metadata of [storeIndexMetadata, storeProductsMetadata, storeSubscriptionsMetadata]) {
+    for (const metadata of [storeIndexMetadata, storeProductsMetadata]) {
       expect(metadata.robots).toBeUndefined();
     }
+  });
+
+  it("the off second shelf's route is noindex and redirects to /store (P-4d)", async () => {
+    expect(storeSubscriptionsMetadata.robots).toEqual({ index: false, follow: false });
+    const { default: StoreSubscriptionsPage } = await import("@/app/store/subscriptions/page");
+    let digest = "";
+    try {
+      StoreSubscriptionsPage();
+    } catch (error) {
+      digest = String((error as { digest?: string }).digest ?? "");
+    }
+    // next/navigation redirect(): "NEXT_REDIRECT;replace;/store;307;"
+    expect(digest).toContain("NEXT_REDIRECT");
+    expect(digest).toContain(";/store;307");
   });
 
   it("the enquiry-list page keeps noindex — a personal utility page", () => {
@@ -288,14 +334,14 @@ describe("store routes at the Slice 4 shell launch (G4, as launched)", () => {
   it("the sitemap carries exactly the browse routes at zero entries", () => {
     const urls = sitemap().map((entry) => entry.url);
     const storeUrls = urls.filter((url) => url.includes("/store")).sort();
-    // The index and the two shelf routes are in; /store/enquiry-list
-    // stays out, and the /store/[slug] generation rule emits nothing
+    // The index and the products shelf are in; /store/enquiry-list
+    // stays out, /store/subscriptions is out while its shelf is off
+    // (P-4d), and the /store/[slug] generation rule emits nothing
     // while the catalogue holds no visible store entries — the rule
     // takes effect when entries exist.
     expect(storeUrls).toEqual([
       "https://haciensolutions.com/store",
       "https://haciensolutions.com/store/products",
-      "https://haciensolutions.com/store/subscriptions",
     ]);
   });
 });
@@ -311,23 +357,26 @@ describe("homepage store section (Slice 4)", () => {
     expect(names).toEqual(["SectionHeading", "StoreEmptyState", "CTABand"]);
   });
 
-  it("with entries the spec is heading + ProductGrid + band (plan §2)", () => {
+  it("with entries the spec is heading + ProductGrid + price-list link + band (plan §2, P-4)", () => {
     const names = buildHomeStoreSectionSpec(FIXTURES).components.map((node) => node.name);
-    expect(names).toEqual(["SectionHeading", "ProductGrid", "CTABand"]);
+    expect(names).toEqual(["SectionHeading", "ProductGrid", "StoreEmptyState", "CTABand"]);
   });
 
-  it("renders the store's honest empty state and the routes out", () => {
+  it("links to the indicative price list, with no placeholder copy (P-4, P-4b)", () => {
     const html = render(buildHomeStoreSectionSpec([legacyEntry]));
     expect(html).toContain("The HACIEN store");
-    expect(html).toContain("No products are listed yet");
+    expect(html).not.toContain("No products are listed yet");
+    expect(html).not.toContain("as the catalogue is published");
+    expect(html).not.toContain("software plans");
+    expect(html).toContain('href="/store/products"');
+    expect(html).toContain("See indicative prices");
     // Run 131, finding F2: no rule chips in the homepage section —
     // the store's rules live on the store surfaces only.
     expect(html).not.toContain("A firm price is the exact selling price for the item.");
     expect(html).not.toContain("Subscription plans are listed with the selling price per term");
-    expect(html).toContain('href="/store"');
-    expect(html).toContain("Visit the store");
     expect(html).toContain('href="/quote"');
-    // No prices exist to render, and no legacy catalogue entry leaks in.
+    // No prices render in the section itself, and no legacy catalogue
+    // entry leaks in.
     expect(html).not.toContain("₱");
     for (const legacy of legacyProducts.slice(0, 5)) {
       expect(html).not.toContain(legacy.name);
@@ -337,7 +386,8 @@ describe("homepage store section (Slice 4)", () => {
   it("with entries the grid renders the visible entries and the empty copy goes", () => {
     const html = render(buildHomeStoreSectionSpec(FIXTURES));
     expect(html).toContain("Fixture Firm Laptop");
-    expect(html).toContain("Fixture Office Plan");
+    // The second shelf is off (P-4d).
+    expect(html).not.toContain("Fixture Office Plan");
     // The zero-entry claim must not survive into a populated store.
     expect(html).not.toContain("No products are listed yet");
     // Hidden and legacy entries never reach the grid.
@@ -374,11 +424,12 @@ describe("homepage store section (Slice 4)", () => {
       .filter((word) => word.length > 0);
     expect(words.length).toBeLessThanOrEqual(90);
     // The trim keeps the honest content: sourced per order, anything
-    // requestable as a quotation, products arriving as the catalogue
-    // is published.
+    // requestable as a quotation, prices in PHP confirmed in the
+    // written quotation (Stage 1, P-4).
     expect(props(heading).description as string).toContain("sourced per order");
     expect(props(heading).description as string).toContain("requested as a formal quotation");
-    expect(props(emptyState).emptyText as string).toContain("as the catalogue is published");
+    expect(props(emptyState).emptyText as string).toContain("Philippine pesos (PHP)");
+    expect(props(emptyState).emptyText as string).toContain("confirmed in your written quotation");
   });
 
   it("the section copy carries no prepaid or checkout wording (G14 sweep)", () => {

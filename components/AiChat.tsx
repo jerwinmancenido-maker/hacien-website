@@ -1454,8 +1454,8 @@ export function AiChat({
                     </div>
                   ) : null}
                   <p className="pt-3 text-xs leading-5 text-grey-600">
-                    No online payment is collected. Every request receives a reference number and is reviewed before a
-                    quotation is prepared.
+                    No payment is taken just for sending a request. Every request receives a reference number and is
+                    reviewed before a quotation is prepared.
                   </p>
                   <p className="mt-2 text-xs text-grey-600">
                     By submitting, you agree to our{" "}

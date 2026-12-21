@@ -16,6 +16,10 @@ import { birBadgeAlt, birBadgeLabel, birRmcCaption } from "@/components/Footer";
 import { cmsDocumentRecords } from "@/lib/cms/documents";
 import { renderDocumentTitle } from "@/lib/seo/document-title";
 
+/** Effective date of the Stage 1 PayMongo update (ToU v2.3, ToS v1.4,
+ *  Privacy v2.9, Legal v2.1); moves with the release. */
+const PAYMONGO_DATE = "December 29, 2026";
+
 const analyticsBlockPhrases = [
   "PENDING ANALYTICS",
   "GA4",
@@ -57,6 +61,7 @@ describe("legal page content", () => {
       "/terms-of-sale",
       "/warranty",
       "/legal",
+      "/refund-policy",
       "/policies/history",
     ]);
 
@@ -68,23 +73,14 @@ describe("legal page content", () => {
         // version line date and no Effective meta of its own.
         expect(page.versionLine).not.toContain("Version");
         expect(page.meta.find((item) => item.label === "Effective")).toBeUndefined();
-      } else if (page.path === "/privacy") {
-        // Privacy v2.8 carries its own effective date — the
-        // optional BIR Form 2303 chat upload release date
-        // (November 23, 2026); its version line names v2.7's
-        // November 10, 2026 in the Replaces part.
-        expect(page.versionLine).toContain("November 23, 2026");
-        expect(page.meta.find((item) => item.label === "Effective")?.value).toBe(
-          "November 23, 2026",
-        );
-      } else if (page.path === "/terms") {
-        // Terms v2.2 carries its own effective date (the same
-        // November 23, 2026 release as Privacy v2.8); the other
-        // documents keep the shared date.
-        expect(page.versionLine).toContain("November 23, 2026");
-        expect(page.meta.find((item) => item.label === "Effective")?.value).toBe(
-          "November 23, 2026",
-        );
+      } else if (
+        ["/privacy", "/terms", "/terms-of-sale", "/legal", "/refund-policy"].includes(page.path)
+      ) {
+        // The Stage 1 PayMongo update (Privacy v2.9, Terms of Use v2.3,
+        // Terms of Sale v1.4 with its refund page, Legal v2.1) carries
+        // its own effective date; the other documents keep theirs.
+        expect(page.versionLine).toContain(PAYMONGO_DATE);
+        expect(page.meta.find((item) => item.label === "Effective")?.value).toBe(PAYMONGO_DATE);
       } else {
         expect(page.versionLine).toContain(LEGAL_PUBLISH_DATE);
         expect(page.meta.find((item) => item.label === "Effective")?.value).toBe(LEGAL_PUBLISH_DATE);
@@ -104,33 +100,44 @@ describe("legal page content", () => {
     const historyText = history ? legalPagePlainText(history) : "";
     const termsOfSaleText = termsOfSale ? legalPagePlainText(termsOfSale) : "";
     const warrantyText = warranty ? legalPagePlainText(warranty) : "";
-    expect(privacyText).toContain("Version 2.8");
-    expect(privacyText).toContain("Replaces version 2.7 (effective November 10, 2026)");
+    expect(privacyText).toContain("Version 2.9");
+    expect(privacyText).toContain("Replaces version 2.8 (effective November 23, 2026)");
     expect(privacyText).not.toContain("Version 2.2");
     expect(privacyText).not.toContain("Not for the website");
     expect(privacyText).not.toContain("we don't send promo newsletters");
-    expect(termsOfSaleText).toContain("Version 1.3");
-    expect(termsOfSaleText).toContain("Replaces version 1.2");
+    expect(termsOfSaleText).toContain("Version 1.4");
+    expect(termsOfSaleText).toContain("Replaces version 1.3");
     expect(warrantyText).toContain("Version 1.1");
     expect(warrantyText).toContain("Replaces version 1.0 (effective November 2, 2026)");
     expect(terms && legalPagePlainText(terms)).toContain(
-      "Replaces version 2.1 (effective November 8, 2026)",
+      "Replaces version 2.2 (effective November 23, 2026)",
     );
-    expect(legal && legalPagePlainText(legal)).toContain("Replaces version 1.0 (effective June 30, 2026)");
+    expect(legal && legalPagePlainText(legal)).toContain("Replaces version 2.0 (effective November 2, 2026)");
     expect(policies && legalPagePlainText(policies)).toContain(
-      "[Terms of Sale](/terms-of-sale) Quotations, orders, delivery, payment, cancellations and returns v1.3",
+      "[Terms of Sale](/terms-of-sale) Quotations, orders, delivery, payment, cancellations and returns v1.4",
+    );
+    expect(policies && legalPagePlainText(policies)).toContain(
+      "[Return, Refund, and Cancellation Policy](/refund-policy) Cancellations, returns and refunds (part of the Terms of Sale) v1.4",
     );
     expect(policies && legalPagePlainText(policies)).toContain(
       "[Warranty and Returns](/warranty) Manufacturer or supplier warranty, and how to make a claim v1.1",
     );
     expect(policies && legalPagePlainText(policies)).toContain(
-      "[Privacy Policy](/privacy) What personal data we keep, why, and your rights v2.8",
+      "[Privacy Policy](/privacy) What personal data we keep, why, and your rights v2.9",
     );
-    expect(historyText).toContain("[Terms of Sale](/terms-of-sale) v1.3");
+    expect(historyText).toContain("[Terms of Sale](/terms-of-sale) v1.4");
+    expect(historyText).toContain("Terms of Sale v1.3 November 2, 2026");
+    expect(historyText).toContain("Privacy Policy v2.8 November 23, 2026");
+    expect(historyText).toContain("Website Terms of Use v2.2 November 23, 2026");
+    expect(historyText).toContain("Business and Legal Information v2.0 November 2, 2026");
+    expect(historyText).toContain("Terms of Sale: changes from v1.3");
+    expect(historyText).toContain("Privacy Policy: Changes from v2.8");
+    expect(historyText).toContain("Website Terms of Use: Changes from v2.2");
+    expect(historyText).toContain("Business and Legal Information: Changes from v2.0");
     expect(historyText).toContain("Terms of Sale v1.2 November 2, 2026");
     expect(historyText).toContain("Terms of Sale v1.1 November 2, 2026");
     expect(historyText).toContain("[Warranty and Returns](/warranty) v1.1");
-    expect(historyText).toContain("[Privacy Policy](/privacy) v2.8");
+    expect(historyText).toContain("[Privacy Policy](/privacy) v2.9");
     expect(historyText).toContain("Privacy Policy v2.7 November 10, 2026");
     expect(historyText).toContain("Privacy Policy v2.6 November 9, 2026");
     expect(historyText).toContain("Privacy Policy v2.4 November 8, 2026");
@@ -171,9 +178,9 @@ describe("legal page content", () => {
     const page = legalPages.find((candidate) => candidate.path === "/terms-of-sale");
     expect(page).toBeDefined();
     const effective = page?.meta.find((item) => item.label === "Effective")?.value;
-    expect(effective).toBe("November 2, 2026");
+    expect(effective).toBe(PAYMONGO_DATE);
     expect(page?.versionLine).toBe(
-      `Version 1.3 · Effective ${effective} · Replaces version 1.2`,
+      `Version 1.4 · Effective ${effective} · Replaces version 1.3`,
     );
   });
 
@@ -191,9 +198,9 @@ describe("legal page content", () => {
     const page = legalPages.find((candidate) => candidate.path === "/legal");
     expect(page).toBeDefined();
     const effective = page?.meta.find((item) => item.label === "Effective")?.value;
-    expect(effective).toBe("November 2, 2026");
+    expect(effective).toBe(PAYMONGO_DATE);
     expect(page?.versionLine).toBe(
-      `Version 2.0 · Effective ${effective} · Replaces version 1.0 (effective June 30, 2026)`,
+      `Version 2.1 · Effective ${effective} · Replaces version 2.0 (effective November 2, 2026)`,
     );
   });
 
@@ -317,12 +324,12 @@ describe("legal page content", () => {
     const privacyText = privacy ? legalPagePlainText(privacy) : "";
     const historyText = history ? legalPagePlainText(history) : "";
 
-    // Terms of Sale v1.2
+    // Terms of Sale v1.4 (Stage 1)
     expect(tos?.versionLine).toBe(
-      "Version 1.3 · Effective November 2, 2026 · Replaces version 1.2",
+      `Version 1.4 · Effective ${PAYMONGO_DATE} · Replaces version 1.3`,
     );
-    expect(tos?.meta.find((item) => item.label === "Version")?.value).toBe("1.3");
-    expect(tos?.meta.find((item) => item.label === "Replaces")?.value).toBe("1.2");
+    expect(tos?.meta.find((item) => item.label === "Version")?.value).toBe("1.4");
+    expect(tos?.meta.find((item) => item.label === "Replaces")?.value).toBe("1.3");
     expect(tosText).toContain(
       "**Office pick-up:** pick-ups at our Suntree Tower office are by prior appointment (Monday to Friday, 9:00 AM – 6:00 PM PHT, excluding holidays).",
     );
@@ -359,13 +366,13 @@ describe("legal page content", () => {
       "Drop-offs at our Suntree Tower office are by prior appointment (Monday to Friday, 9:00 AM – 6:00 PM PHT, excluding holidays).",
     );
 
-    // Privacy Policy v2.8
+    // Privacy Policy v2.9 (Stage 1)
     expect(privacy?.versionLine).toBe(
-      "Version 2.8 · Effective November 23, 2026 · Replaces version 2.7 (effective November 10, 2026)",
+      `Version 2.9 · Effective ${PAYMONGO_DATE} · Replaces version 2.8 (effective November 23, 2026)`,
     );
-    expect(privacy?.meta.find((item) => item.label === "Version")?.value).toBe("2.8");
+    expect(privacy?.meta.find((item) => item.label === "Version")?.value).toBe("2.9");
     expect(privacy?.meta.find((item) => item.label === "Replaces")?.value).toBe(
-      "2.7 (November 10, 2026)",
+      "2.8 (November 23, 2026)",
     );
     expect(privacyText).toContain(
       "**Chat in your browser tab:** while you use the chat, a copy of the conversation (your messages, your work email, your answers, any registered name, business address, and TIN pre-filled from an optional BIR Form 2303 upload, and your agreement record) is saved in your own browser tab so the chat is not lost if you reload or open another page on our site. The uploaded BIR Form 2303 file itself is never saved in your browser tab or on our servers. This copy stays on your device and is not kept on our servers. It is deleted when you close the tab or tap Start over.",
@@ -396,7 +403,7 @@ describe("legal page content", () => {
     const terms = legalPages.find((page) => page.path === "/terms");
     const termsText = terms ? legalPagePlainText(terms) : "";
     expect(terms?.versionLine).toBe(
-      "Version 2.2 · Effective November 23, 2026 · Replaces version 2.1 (effective November 8, 2026)",
+      `Version 2.3 · Effective ${PAYMONGO_DATE} · Replaces version 2.2 (effective November 23, 2026)`,
     );
     expect(termsText).toContain("5. The AI chat assistant");
     expect(termsText).toContain("the assistant has no authority to bind HACIEN");
@@ -551,12 +558,12 @@ describe("legal routes", () => {
       const html = await response.text();
       expect(response.status, page.path).toBe(200);
       expect(html).toContain(`<title>${renderedTitle(page)}</title>`);
-      // The Privacy Policy and the Website Terms of Use carry their
-      // own effective dates (the AI-chat updates; the November 23,
-      // 2026 TIN gate-line release), like the content tests above
-      // encode; every other document shows the shared publish date.
-      if (page.path === "/terms") expect(html).toContain("November 23, 2026");
-      else if (page.path !== "/policies" && page.path !== "/privacy") expect(html).toContain(LEGAL_PUBLISH_DATE);
+      // The Stage 1 PayMongo documents carry their own effective date,
+      // like the content tests above encode; the Warranty and the
+      // history page show the shared publish date.
+      if (["/privacy", "/terms", "/terms-of-sale", "/legal", "/refund-policy"].includes(page.path)) {
+        expect(html, page.path).toContain(PAYMONGO_DATE);
+      } else if (page.path !== "/policies") expect(html, page.path).toContain(LEGAL_PUBLISH_DATE);
       expect(html).not.toContain("cinematic-aurora");
       for (const phrase of analyticsBlockPhrases) {
         expect(html, page.path).not.toContain(phrase);
@@ -570,13 +577,15 @@ describe("legal routes", () => {
     expect(policies.status).toBe(200);
     expect(policies.headers.get("location")).toBeNull();
     expect(policiesHtml).toContain("v1.1");
-    expect(policiesHtml).toContain("v2.8");
+    expect(policiesHtml).toContain("v2.9");
+    expect(policiesHtml).toContain("Return, Refund, and Cancellation Policy");
 
     const privacy = await fetch(`${baseUrl}/privacy`, { redirect: "manual" });
     const privacyHtml = await privacy.text();
     expect(privacy.status).toBe(200);
-    expect(privacyHtml).toContain("Version 2.8");
-    expect(privacyHtml).toContain("Replaces version 2.7 (effective November 10, 2026)");
+    expect(privacyHtml).toContain("Version 2.9");
+    expect(privacyHtml).toContain("Replaces version 2.8 (effective November 23, 2026)");
+    expect(privacyHtml).toContain("PayMongo Philippines, Inc. / PayMongo Payments, Inc.");
     expect(privacyHtml).not.toContain("Southeast Asia");
     expect(privacyHtml).not.toContain("Valid government IDs of a customer's authorized purchasing or receiving staff");
     expect(privacyHtml).not.toContain("Not for the website");
@@ -613,8 +622,19 @@ describe("legal routes", () => {
     const termsOfSale = await fetch(`${baseUrl}/terms-of-sale`, { redirect: "manual" });
     const termsOfSaleHtml = await termsOfSale.text();
     expect(termsOfSale.status).toBe(200);
-    expect(termsOfSaleHtml).toContain("Version 1.3");
-    expect(termsOfSaleHtml).toContain("Replaces version 1.2");
+    expect(termsOfSaleHtml).toContain("Version 1.4");
+    expect(termsOfSaleHtml).toContain("Replaces version 1.3");
+    expect(termsOfSaleHtml).toContain("PayMongo");
+
+    // P-2: the refund page renders the same section 11 text, and says
+    // up front that warranty claims are on /warranty.
+    const refund = await fetch(`${baseUrl}/refund-policy`, { redirect: "manual" });
+    const refundHtml = await refund.text();
+    expect(refund.status).toBe(200);
+    expect(refundHtml).toContain("Return, Refund, and Cancellation Policy");
+    expect(refundHtml).toContain("Part of the Terms of Sale, version 1.4");
+    expect(refundHtml).toContain('href="/warranty"');
+    expect(refundHtml).toContain("Refunds approved under this policy are issued within 15 business days of approval.");
     expect(termsOfSaleHtml).toContain("Who may receive and delivery contact number:");
     expect(termsOfSaleHtml).toContain("person—such as your staff, warehouse personnel, or a building or site guard—to receive");
     expect(termsOfSaleHtml).not.toContain("anyone at the delivery address may receive and sign for the delivery, unless your PO names specific receivers");

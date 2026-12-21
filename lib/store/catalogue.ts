@@ -13,6 +13,7 @@ import {
   type StoreProduct,
   type StoreShelf,
 } from "@/data/products";
+import { SUBSCRIPTIONS_SHELF_ENABLED } from "@/lib/store/flags";
 import { Price } from "@/lib/store/price";
 
 const STORE_AVAILABILITIES: readonly StoreAvailability[] = ["orderable", "quote-only", "hidden"];
@@ -41,11 +42,16 @@ export function storeCatalogue(list: readonly Product[] = catalogueProducts): St
   return list.filter(isStoreProduct);
 }
 
-/** Store entries a visitor may see: hidden entries are absent everywhere. */
+/** Store entries a visitor may see: hidden entries are absent everywhere,
+ *  and so are the second shelf's entries while its flag is off (P-4d). */
 export function visibleStoreProducts(
   list: readonly Product[] = catalogueProducts,
+  subscriptionsEnabled: boolean = SUBSCRIPTIONS_SHELF_ENABLED,
 ): StoreProduct[] {
-  return storeCatalogue(list).filter((entry) => entry.availability !== "hidden");
+  return storeCatalogue(list).filter(
+    (entry) =>
+      entry.availability !== "hidden" && (subscriptionsEnabled || entry.shelf !== "subscriptions"),
+  );
 }
 
 /** The visible entries of one shelf. */
