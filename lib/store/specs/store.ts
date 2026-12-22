@@ -31,11 +31,10 @@ import {
 } from "@/data/indicativePriceList";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
 import { storeProductsForShelf, visibleStoreProducts } from "@/lib/store/catalogue";
-import { SOFTWARE_LICENCES_SHELF_NAME, SUBSCRIPTIONS_SHELF_ENABLED } from "@/lib/store/flags";
+import { isAnnualLicencesShelfEnabled, SOFTWARE_LICENCES_SHELF_NAME } from "@/lib/store/flags";
 import type { SurfaceSpec } from "@/lib/store/spec";
 
 const PRODUCTS_RULES: readonly string[] = [
-  "A firm price is the exact selling price for the item.",
   "An indicative price is a guide: the final price is confirmed on the quotation.",
   "Everything is sourced per order; we hold no stock. Delivery timing is confirmed on the quotation.",
   "Any product can be requested as a formal quotation, whether or not it shows a price.",
@@ -44,7 +43,6 @@ const PRODUCTS_RULES: readonly string[] = [
 const SUBSCRIPTIONS_RULES: readonly string[] = [
   "Each licence is for a 1-year term and is a one-time payment.",
   "Renewal is manual: nothing renews or is charged automatically.",
-  "Consumption-billed services never carry a firm price here; they are handled by quotation.",
   "Seats and what onboarding needs are confirmed on the quotation.",
 ];
 
@@ -52,7 +50,7 @@ const SUBSCRIPTIONS_RULES: readonly string[] = [
 const INDICATIVE_PRICE_LIST_NODE = {
   name: "IndicativePriceList",
   properties: {
-    title: "Indicative prices",
+    title: "Indicative hardware prices",
     label: INDICATIVE_PRICE_LABEL,
     items: indicativePriceItems,
   },
@@ -68,7 +66,7 @@ const PRICE_LIST_LINK_NODE = {
     emptyText:
       "Servers, laptops, monitors, printers and UPS units, with indicative prices in Philippine pesos (PHP). Final price and availability are confirmed in your written quotation.",
     links: [
-      { href: "/store/products", label: "See indicative prices", primary: true },
+      { href: "/store/products", label: "See hardware and prices", primary: true },
       { href: "/quote", label: "Request a quotation" },
     ],
   },
@@ -106,7 +104,6 @@ function shelfSectionNodes(
 }
 
 const STORE_WIDE_RULES: readonly string[] = [
-  "A firm price is the exact selling price for the item.",
   "An indicative price is a guide: the final price is confirmed on the quotation.",
   "Everything is sourced per order; we hold no stock. Delivery timing is confirmed on the quotation.",
 ];
@@ -177,7 +174,7 @@ export function buildStoreIndexSpec(
           eyebrow: "Online Store",
           title: "The HACIEN store",
           description:
-            "Indicative prices in Philippine pesos (PHP) for common IT items, and firm prices where a price is committed. Everything is sourced per order, and anything here can be requested as a formal quotation.",
+            "Indicative prices in Philippine pesos (PHP) for common IT items. Everything is sourced per order, and anything here can be requested as a formal quotation.",
           image: "office",
           primaryAction: { href: "/store/products", label: "See products and prices" },
           secondaryAction: { href: "/quote", label: "Request a quotation" },
@@ -197,7 +194,7 @@ export function buildStoreIndexSpec(
         },
         false,
       ),
-      ...(SUBSCRIPTIONS_SHELF_ENABLED
+      ...(isAnnualLicencesShelfEnabled()
         ? shelfSectionNodes(
             "subscriptions",
             storeProductsForShelf("subscriptions", list),
@@ -285,7 +282,7 @@ export function buildShelfListingSpec(
           eyebrow: "Online Store",
           title: isProducts ? "Products and prices" : SOFTWARE_LICENCES_SHELF_NAME,
           description: isProducts
-            ? "Indicative prices in Philippine pesos (PHP) for common IT items, and firm prices where a price is committed. Everything is sourced per order."
+            ? "Indicative prices in Philippine pesos (PHP) for common IT items. Everything is sourced per order."
             : "1-year software licences, each a one-time payment with manual renewal. Consumption-billed services are quoted, never priced here.",
           image: isProducts ? "workstation" : "cloud",
           primaryAction: { href: "/quote", label: "Request a quotation" },
@@ -351,7 +348,7 @@ export function buildEnquiryListSpec(turnstileSiteKey: string): SurfaceSpec {
           text: "Your list goes to our team as an enquiry. We review it and reply with a quotation; nothing is ordered, reserved, or charged until you confirm a quotation with us.",
         },
       },
-      { name: "EnquiryCart", properties: { turnstileSiteKey } },
+      { name: "EnquiryCart", properties: { turnstileSiteKey, licencesShelfEnabled: isAnnualLicencesShelfEnabled() } },
       {
         name: "CTABand",
         properties: {

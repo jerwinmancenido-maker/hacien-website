@@ -117,7 +117,7 @@ export const A2UI_CATALOG: Readonly<Record<string, CatalogEntry>> = {
   // read the client-owned cart data model (the EnquiryListProvider);
   // the spec supplies only the Turnstile site key, exactly as
   // EnquiryForm's registration does.
-  EnquiryCart: entry(EnquiryCart, ["turnstileSiteKey"]),
+  EnquiryCart: entry(EnquiryCart, ["turnstileSiteKey", "licencesShelfEnabled"]),
   // One enquiry line, composed by EnquiryCart (never named by a spec
   // directly); its declared properties are its props.
   CartLine: entry(CartLine, ["resolved"]),

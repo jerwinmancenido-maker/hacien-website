@@ -16,7 +16,7 @@ import {
   replyTime,
   supplyItems,
 } from "@/data/companyContact";
-import { solutions } from "@/data/solutions";
+import { visibleSolutions } from "@/data/solutions";
 import { cataloguePromptLines } from "@/lib/ai/chat-catalogue";
 import { buildCompanyKnowledge } from "@/lib/ai/company-knowledge";
 import { AI_INTAKE_FIELDS, AI_INTAKE_REQUIRED } from "@/lib/ai/intake";
@@ -26,7 +26,7 @@ const FACTS = [
   founderLine,
   "HACIEN is a PhilGEPS-registered supplier serving Philippine businesses and government agencies.",
   `What HACIEN supplies: ${supplyItems.map((item) => `${item.title} — ${item.text}`).join(" ")}`,
-  `Engagements HACIEN handles: ${solutions.map((solution) => solution.title).join(", ")}. Each engagement is scoped and quoted individually; the team confirms scope when they review the request.`,
+  `Engagements HACIEN handles: ${visibleSolutions().map((solution) => solution.title).join(", ")}. Each engagement is scoped and quoted individually; the team confirms scope when they review the request.`,
   `Brands: ${brandsLine}.`,
   `Delivery: ${deliveryLine}`,
   "Sourcing: every item is sourced per order — HACIEN keeps no stock — so availability and timing are confirmed in the quotation.",

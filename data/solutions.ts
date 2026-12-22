@@ -1,3 +1,5 @@
+import { isAnnualLicencesShelfEnabled } from "@/lib/store/flags";
+
 export type SolutionSection = {
   heading: string;
   body: string;
@@ -608,6 +610,22 @@ export const solutions: Solution[] = [
   },
 ];
 
+/**
+ * B3 (Stage 1): these two pages describe software licences, so they sit
+ * behind the same server-side flag as the annual software licence shelf
+ * (HACIEN_ANNUAL_LICENCES_SHELF). While it is off they are absent from
+ * every public surface: the /solutions cards, the homepage, the sitemap,
+ * site search, the chat knowledge and related links, and their own URLs
+ * return 404.
+ */
+export const LICENCE_SHELF_SOLUTION_SLUGS: readonly string[] = ["cloud-productivity", "software-licensing"];
+
+/** The solutions a visitor may see. */
+export function visibleSolutions(enabled: boolean = isAnnualLicencesShelfEnabled()): Solution[] {
+  return solutions.filter((solution) => enabled || !LICENCE_SHELF_SOLUTION_SLUGS.includes(solution.slug));
+}
+
+/** One visible solution by slug; a gated or unknown slug resolves to nothing. */
 export function getSolution(slug: string) {
-  return solutions.find((solution) => solution.slug === slug);
+  return visibleSolutions().find((solution) => solution.slug === slug);
 }

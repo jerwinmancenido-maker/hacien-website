@@ -1,5 +1,5 @@
 import { categories, isLegacyCatalogueEntry, products, type Product } from "@/data/products";
-import { solutions } from "@/data/solutions";
+import { visibleSolutions } from "@/data/solutions";
 import { insights } from "@/data/insights";
 
 export type SearchIndexItem = {
@@ -66,7 +66,7 @@ export function buildSearchIndex(): SearchIndexItem[] {
     ]),
   }));
 
-  const solutionItems: SearchIndexItem[] = solutions.map((solution) => ({
+  const solutionItems: SearchIndexItem[] = visibleSolutions().map((solution) => ({
     title: solution.title,
     href: `/solutions/${solution.slug}`,
     group: "Solutions",

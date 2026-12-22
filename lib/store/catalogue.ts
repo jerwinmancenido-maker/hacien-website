@@ -13,7 +13,7 @@ import {
   type StoreProduct,
   type StoreShelf,
 } from "@/data/products";
-import { SUBSCRIPTIONS_SHELF_ENABLED } from "@/lib/store/flags";
+import { isAnnualLicencesShelfEnabled } from "@/lib/store/flags";
 import { Price } from "@/lib/store/price";
 
 const STORE_AVAILABILITIES: readonly StoreAvailability[] = ["orderable", "quote-only", "hidden"];
@@ -46,7 +46,7 @@ export function storeCatalogue(list: readonly Product[] = catalogueProducts): St
  *  and so are the second shelf's entries while its flag is off (P-4d). */
 export function visibleStoreProducts(
   list: readonly Product[] = catalogueProducts,
-  subscriptionsEnabled: boolean = SUBSCRIPTIONS_SHELF_ENABLED,
+  subscriptionsEnabled: boolean = isAnnualLicencesShelfEnabled(),
 ): StoreProduct[] {
   return storeCatalogue(list).filter(
     (entry) =>

@@ -42,7 +42,6 @@ import { StoreNotice } from "@/components/StoreNotice";
 import { TurnstileField } from "@/components/TurnstileField";
 import { useEnquiryList } from "@/components/EnquiryListProvider";
 import { buildEnquirySubmission } from "@/lib/store/enquiry-list";
-import { SUBSCRIPTIONS_SHELF_ENABLED } from "@/lib/store/flags";
 import { INQUIRY_EMAIL_PATTERN } from "@/lib/validation/inquiry";
 
 const SHELF_LABELS: Record<StoreShelf, string> = {
@@ -51,8 +50,11 @@ const SHELF_LABELS: Record<StoreShelf, string> = {
 };
 
 // While the second shelf is off (P-4d) the list has one shelf: no shelf
-// tabs render, and the second shelf is never named or linked.
-const SHELVES: StoreShelf[] = SUBSCRIPTIONS_SHELF_ENABLED ? ["products", "subscriptions"] : ["products"];
+// tabs render, and the second shelf is never named or linked. The flag
+// is server-side only (HACIEN_ANNUAL_LICENCES_SHELF), so the page passes
+// its value in; a missing prop means off.
+const ALL_SHELVES: StoreShelf[] = ["products", "subscriptions"];
+const PRODUCTS_ONLY: StoreShelf[] = ["products"];
 
 type SubmitState =
   | { kind: "idle" }
@@ -63,10 +65,17 @@ type SubmitState =
 const inputClass = "focus-ring w-full rounded border border-grey-200 px-3 py-2";
 const labelClass = "block text-sm font-semibold text-grey-700 mb-1";
 
-export function EnquiryCart({ turnstileSiteKey }: { turnstileSiteKey: string }) {
+export function EnquiryCart({
+  turnstileSiteKey,
+  licencesShelfEnabled = false,
+}: {
+  turnstileSiteKey: string;
+  licencesShelfEnabled?: boolean;
+}) {
+  const SHELVES = licencesShelfEnabled ? ALL_SHELVES : PRODUCTS_ONLY;
   const { resolved, removeLines } = useEnquiryList();
   const [activeShelf, setActiveShelf] = useState<StoreShelf>(() =>
-    !SUBSCRIPTIONS_SHELF_ENABLED || resolved.products.length > 0 || resolved.subscriptions.length === 0
+    !licencesShelfEnabled || resolved.products.length > 0 || resolved.subscriptions.length === 0
       ? "products"
       : "subscriptions",
   );
@@ -91,7 +100,7 @@ export function EnquiryCart({ turnstileSiteKey }: { turnstileSiteKey: string }) 
   const readyLines = lines.filter((line) => line.state === "ready");
   const staleCount = lines.length - readyLines.length;
   const otherShelf: StoreShelf = activeShelf === "products" ? "subscriptions" : "products";
-  const otherCount = SUBSCRIPTIONS_SHELF_ENABLED ? resolved[otherShelf].length : 0;
+  const otherCount = licencesShelfEnabled ? resolved[otherShelf].length : 0;
 
   const setField =
     (field: keyof typeof contact) =>
@@ -288,8 +297,7 @@ export function EnquiryCart({ turnstileSiteKey }: { turnstileSiteKey: string }) 
             <div className="mt-6 rounded-lg border border-grey-200 bg-white p-6">
               <h2 className="text-lg font-semibold text-ink">Your enquiry list is empty</h2>
               <p className="mt-2 text-sm leading-6 text-grey-600">
-                Items with a firm price can be added to this list from the store shelves, then
-                sent to us as one enquiry.
+                Items from the store can be added to this list, then sent to us as one enquiry.
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
                 <Link

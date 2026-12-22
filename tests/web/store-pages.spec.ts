@@ -178,9 +178,11 @@ describe("store pages with today's data (no store entries)", () => {
     const html = render(buildStoreIndexSpec());
     for (const phrase of placeholders) expect(html).not.toContain(phrase);
     expect(html).toContain('href="/store/products"');
-    expect(html).toContain("See indicative prices");
-    const firmRule = "A firm price is the exact selling price for the item.";
-    expect(html.split(firmRule)).toHaveLength(2);
+    expect(html).toContain("See hardware and prices");
+    // B4: no "firm price" or "selling price" wording; the indicative rule shows once.
+    expect(html).not.toMatch(/firm price|selling price/i);
+    const indicativeRule = "An indicative price is a guide: the final price is confirmed on the quotation.";
+    expect(html.split(indicativeRule)).toHaveLength(2);
     expect(html).not.toContain("Firm means firm");
     for (const legacy of legacyProducts.slice(0, 5)) {
       expect(html).not.toContain(legacy.name);
@@ -201,10 +203,13 @@ describe("store pages with today's data (no store entries)", () => {
     expect(html).toContain("AWP AID2000 Pro LCD 2000VA UPS");
     expect(html).toContain("₱7,900");
     for (const phrase of placeholders) expect(html).not.toContain(phrase);
-    // The shelf's rules still close the page, once, below the list.
-    const firmRule = "A firm price is the exact selling price for the item.";
-    expect(html.split(firmRule)).toHaveLength(2);
-    expect(html.indexOf(firmRule)).toBeGreaterThan(html.indexOf("₱7,900"));
+    expect(html).toContain("Indicative hardware prices");
+    // B4: no "firm price" or "selling price" wording. The shelf's rules
+    // still close the page, once, below the list.
+    expect(html).not.toMatch(/firm price|selling price/i);
+    const indicativeRule = "An indicative price is a guide: the final price is confirmed on the quotation.";
+    expect(html.split(indicativeRule)).toHaveLength(2);
+    expect(html.indexOf(indicativeRule)).toBeGreaterThan(html.indexOf("₱7,900"));
   });
 
   it("the price list names no supplier", () => {
@@ -369,7 +374,7 @@ describe("homepage store section (Slice 4)", () => {
     expect(html).not.toContain("as the catalogue is published");
     expect(html).not.toContain("software plans");
     expect(html).toContain('href="/store/products"');
-    expect(html).toContain("See indicative prices");
+    expect(html).toContain("See hardware and prices");
     // Run 131, finding F2: no rule chips in the homepage section —
     // the store's rules live on the store surfaces only.
     expect(html).not.toContain("A firm price is the exact selling price for the item.");

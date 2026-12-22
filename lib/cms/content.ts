@@ -561,8 +561,6 @@ const faqContent: CmsFaqContent = {
     secondaryAction: { href: "/support", label: "Get support" },
     highlights: [
       { label: "RFQ-first", text: "Requests are reviewed before business records." },
-      { label: "Online payment", text: "Online payment in PHP via PayMongo for confirmed orders" },
-      { label: "Official documents", text: "Official invoices and receipts are issued by HACIEN" },
       { label: "Support path", text: "Track and follow up with the request reference." },
     ],
   },
@@ -583,7 +581,6 @@ const helpContent: CmsHelpContent = {
     highlights: [
       { label: "Attachments", text: "BOQ, PDF, images, and spreadsheets can support review." },
       { label: "Tracking", text: "Gateway references help with follow-up." },
-      { label: "Bounded claims", text: "Official documents are not issued here." },
     ],
   },
   tiles: [

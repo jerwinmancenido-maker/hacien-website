@@ -25,7 +25,8 @@ import { legalPagePlainText } from "@/app/policies/_lib/document";
 import { siteFooterPolicyLinks } from "@/app/policies/_lib/links";
 import { footerIdentityLine } from "@/components/Footer";
 import { brandCategories, resellerDisclaimer } from "@/data/companyContact";
-import { getFaqContent, getNavigationContent } from "@/lib/cms/content";
+import faqData from "@/config/faq-data.json";
+import { getFaqContent, getHelpContent, getNavigationContent } from "@/lib/cms/content";
 import { staticSitemapRoutes } from "@/lib/cms/inventory";
 
 /**
@@ -164,11 +165,26 @@ describe("P-4, P-4c, 9.4a: footer price line and FAQ", () => {
     expect(pricing).toContain("Philippine pesos (PHP)");
   });
 
-  it("the FAQ chips no longer deny online payment", () => {
+  it("B1: both payment/document FAQ chips are deleted, and no replacement pair is invented", () => {
     const chips = JSON.stringify(getFaqContent().hero.highlights);
     expect(chips).not.toContain("No checkout claim");
-    expect(chips).toContain("Online payment in PHP via PayMongo for confirmed orders");
-    expect(chips).toContain("Official invoices and receipts are issued by HACIEN");
+    expect(chips).not.toContain("Document caution");
+    expect(chips).not.toContain("Online payment");
+    expect(chips).not.toContain("Official invoices and receipts are issued by HACIEN");
+    expect(getFaqContent().hero.highlights.map((chip) => chip.label)).toEqual(["RFQ-first", "Support path"]);
+  });
+
+  it("B1: the help highlight no longer says official documents are not issued", () => {
+    expect(JSON.stringify(getHelpContent().hero.highlights)).not.toContain("Official documents are not issued here.");
+  });
+
+  it("FAQ 3 carries the locked answer", () => {
+    const item = faqData.sections
+      .flatMap((section) => section.items)
+      .find((entry) => entry.question === "Does the website confirm final pricing or stock?");
+    expect(item?.answer).toBe(
+      "Prices shown on our store are indicative prices in Philippine pesos (PHP). Because every item is sourced per confirmed order, availability and the final price are confirmed in your written quotation.",
+    );
   });
 });
 
@@ -275,5 +291,18 @@ describe("/c/2611001 stays as it is on main", () => {
       (file) => !file.startsWith("app/c/") && readFileSync(path.join(ROOT, file), "utf8").includes("2611001"),
     );
     expect(linking).toEqual(["data/staffCards.ts"]);
+  });
+});
+
+describe("B4: no firm-price or selling-price wording on store surfaces", () => {
+  it("the store metadata and the enquiry cart's empty state carry none", async () => {
+    const { metadata: storeMeta } = await import("@/app/store/page");
+    const { metadata: productsMeta } = await import("@/app/store/products/page");
+    const cart = readFileSync(path.join(ROOT, "components/EnquiryCart.tsx"), "utf8");
+    for (const text of [JSON.stringify(storeMeta), JSON.stringify(productsMeta)]) {
+      expect(text).not.toMatch(/firm price|selling price/i);
+    }
+    expect(cart).toContain("Items from the store can be added to this list, then sent to us as one enquiry.");
+    expect(cart).not.toMatch(/firm price/i);
   });
 });

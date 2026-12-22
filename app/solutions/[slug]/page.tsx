@@ -6,11 +6,11 @@ import { SectionHeading } from "@/components/SectionHeading";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { EnterprisePhotoPanel } from "@/components/EnterpriseImagery";
 import { StaggerContainer } from "@/components/motion";
-import { getSolution, solutions } from "@/data/solutions";
+import { getSolution, visibleSolutions } from "@/data/solutions";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
 
 export function generateStaticParams() {
-  return solutions.map((solution) => ({ slug: solution.slug }));
+  return visibleSolutions().map((solution) => ({ slug: solution.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -30,7 +30,7 @@ export default async function SolutionDetailPage({ params }: { params: Promise<{
   const solution = getSolution(slug);
   if (!solution) notFound();
 
-  const related = solutions.filter((s) => solution.relatedSlugs.includes(s.slug));
+  const related = visibleSolutions().filter((s) => solution.relatedSlugs.includes(s.slug));
 
   return (
     <>

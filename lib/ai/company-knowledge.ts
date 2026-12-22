@@ -7,7 +7,7 @@
 
 import billingSettings from "@/config/billing-compliance-settings.json";
 import { categories, products } from "@/data/products";
-import { solutions } from "@/data/solutions";
+import { visibleSolutions } from "@/data/solutions";
 import { getIndustriesContent } from "@/lib/cms/content";
 
 const PLATFORM = [
@@ -19,7 +19,7 @@ export function buildCompanyKnowledge(): string {
   const industries = getIndustriesContent();
   return [
     `Industries: ${industries.supportedIndustries.cards.map((card) => `${card.title} — ${card.text}`).join(" ")}`,
-    `Engagement detail: ${solutions.map((solution) => `${solution.title} — ${solution.summary}`).join(" ")}`,
+    `Engagement detail: ${visibleSolutions().map((solution) => `${solution.title} — ${solution.summary}`).join(" ")}`,
     `Technology categories, all for quotation, with no price published on the website: ${categories
       .map((category) => {
         const names = products

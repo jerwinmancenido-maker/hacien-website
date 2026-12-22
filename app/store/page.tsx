@@ -13,7 +13,7 @@ import { buildStoreIndexSpec } from "@/lib/store/specs/store";
 export const metadata: Metadata = buildPageMetadata({
   title: "Online Store",
   description:
-    "The HACIEN store: indicative prices in Philippine pesos (PHP) for common IT items, and firm prices where a price is committed. Everything is sourced per order; request a quotation on any item.",
+    "The HACIEN store: indicative prices in Philippine pesos (PHP) for common IT items. Everything is sourced per order; request a quotation on any item.",
   path: "/store",
 });
 

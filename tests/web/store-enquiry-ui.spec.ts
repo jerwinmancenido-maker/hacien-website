@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // on: the shelf is built but OFF in production (Stage 1, P-4d), and its
 // OFF-state cart is pinned in store-licences-shelf.spec.ts.
 vi.mock("@/lib/store/flags", () => ({
-  SUBSCRIPTIONS_SHELF_ENABLED: true,
+  isAnnualLicencesShelfEnabled: () => true,
   SOFTWARE_LICENCES_SHELF_NAME: "1-year annual software licences (one-time payment, manual renewal)",
 }));
 
@@ -110,7 +110,7 @@ function mountCart() {
       createElement(
         EnquiryListProvider,
         { catalogue: FIXTURE_CATALOGUE },
-        createElement(EnquiryCart, { turnstileSiteKey: "test-site-key" }),
+        createElement(EnquiryCart, { turnstileSiteKey: "test-site-key", licencesShelfEnabled: true }),
       ),
     );
   });

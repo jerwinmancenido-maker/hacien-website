@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from "vitest";
  */
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/store/flags", () => ({
-  SUBSCRIPTIONS_SHELF_ENABLED: true,
+  isAnnualLicencesShelfEnabled: () => true,
   SOFTWARE_LICENCES_SHELF_NAME: "1-year annual software licences (one-time payment, manual renewal)",
 }));
 
