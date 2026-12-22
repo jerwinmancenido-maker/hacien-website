@@ -48,10 +48,18 @@ export const ONE_TIME_PAYMENTS_CLAUSE =
 export const REFUND_TIMING_TEXT =
   "Refunds approved under this policy are issued within 15 business days of approval. Payments made through PayMongo are refunded to the original payment method where that method allows it; otherwise by bank transfer. The refund may take longer to appear, depending on the customer's bank or payment provider.";
 
-/** Terms of Sale section 6's reporting windows, shared word for word with
- *  the Return, Refund, and Cancellation Policy page. */
-export const REPORTING_WINDOWS_TEXT =
-  "**Reporting problems after delivery:** report missing, wrong or damaged contents within **3 days** of delivery. Report **visible physical damage within 24 hours**. Report by email (sales@haciensolutions.com) or Viber, with your DR number and photos.";
+/** The reporting windows, without a lead-in. */
+const REPORTING_WINDOWS_BODY =
+  "report missing, wrong or damaged contents within **3 days** of delivery. Report **visible physical damage within 24 hours**. Report by email (sales@haciensolutions.com) or Viber, with your DR number and photos.";
+
+/** Terms of Sale section 6's reporting windows, with their bold lead-in. */
+export const REPORTING_WINDOWS_TEXT = `**Reporting problems after delivery:** ${REPORTING_WINDOWS_BODY}`;
+
+/** The same windows for the Return, Refund, and Cancellation Policy page,
+ *  where the section heading already says "Reporting problems after
+ *  delivery": no lead-in, first letter capitalised. */
+export const REPORTING_WINDOWS_STANDALONE_TEXT =
+  REPORTING_WINDOWS_BODY.charAt(0).toUpperCase() + REPORTING_WINDOWS_BODY.slice(1);
 
 function p(text: string): LegalBlock {
   return { kind: "p", text };
@@ -1187,7 +1195,7 @@ export const refundPolicyPage: LegalPageModel = {
     },
     {
       title: "Reporting problems after delivery",
-      blocks: [p(REPORTING_WINDOWS_TEXT)],
+      blocks: [p(REPORTING_WINDOWS_STANDALONE_TEXT)],
     },
     {
       title: "Payments",

@@ -16,6 +16,7 @@ import {
   privacyPage,
   refundPolicyPage,
   REFUND_TIMING_TEXT,
+  REPORTING_WINDOWS_STANDALONE_TEXT,
   REPORTING_WINDOWS_TEXT,
   termsOfSalePage,
   termsPage,
@@ -64,10 +65,21 @@ describe("P-2: the refund page and Terms of Sale section 11 share one source", (
   it("carries the section 6 windows, the refund wording and the one-time clause word for word", () => {
     const text = legalPagePlainText(refundPolicyPage);
     expect(refundPolicyPage.title).toBe("Return, Refund, and Cancellation Policy");
-    expect(text).toContain(REPORTING_WINDOWS_TEXT);
-    expect(REPORTING_WINDOWS_TEXT).toContain("within **3 days** of delivery");
-    expect(REPORTING_WINDOWS_TEXT).toContain("**visible physical damage within 24 hours**");
+    // Terms of Sale section 6 keeps its bold lead-in, byte for byte.
+    expect(REPORTING_WINDOWS_TEXT).toBe(
+      "**Reporting problems after delivery:** report missing, wrong or damaged contents within **3 days** of delivery. Report **visible physical damage within 24 hours**. Report by email (sales@haciensolutions.com) or Viber, with your DR number and photos.",
+    );
     expect(legalPagePlainText(termsOfSalePage)).toContain(REPORTING_WINDOWS_TEXT);
+    // The refund page's heading already names the topic, so its paragraph
+    // carries the same windows without the lead-in (no doubled words).
+    expect(REPORTING_WINDOWS_STANDALONE_TEXT).toBe(
+      "Report missing, wrong or damaged contents within **3 days** of delivery. Report **visible physical damage within 24 hours**. Report by email (sales@haciensolutions.com) or Viber, with your DR number and photos.",
+    );
+    const reporting = refundPolicyPage.sections.find(
+      (section) => section.title === "Reporting problems after delivery",
+    );
+    expect(reporting?.blocks).toEqual([{ kind: "p", text: REPORTING_WINDOWS_STANDALONE_TEXT }]);
+    expect(text).not.toContain("**Reporting problems after delivery:**");
     expect(text).toContain(REFUND_TIMING_TEXT);
     expect(text).toContain(ONE_TIME_PAYMENTS_CLAUSE);
     expect(text).toContain("as the law requires");
