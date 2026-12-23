@@ -13,6 +13,7 @@ import {
   legalPage,
   ONE_TIME_PAYMENTS_CLAUSE,
   policiesPage,
+  policyHistoryPage,
   privacyPage,
   refundPolicyPage,
   REFUND_TIMING_TEXT,
@@ -20,6 +21,7 @@ import {
   REPORTING_WINDOWS_TEXT,
   termsOfSalePage,
   termsPage,
+  warrantyPage,
 } from "@/app/policies/_lib/content";
 import { legalPagePlainText } from "@/app/policies/_lib/document";
 import { siteFooterPolicyLinks } from "@/app/policies/_lib/links";
@@ -109,10 +111,13 @@ describe("P-1, P-3c, P-3d: the legal texts", () => {
   it("Terms of Use v2.3 section 2 and summary carry the approved wording", () => {
     const text = legalPagePlainText(termsPage);
     expect(text).toContain(
-      "Confirmed orders can be paid online in Philippine pesos (PHP) through PayMongo (for example by payment link), or by bank transfer, check or cash. HACIEN issues its own BIR-registered Sales Invoice, and a Collection Receipt when payment is received.",
+      "You can read about our products and services, view indicative PHP prices on our store, build an RFQ list, send inquiries, request quotations, track a request, and contact us. Sending an inquiry or request for quotation does not create an order, and no payment is taken when you submit a request. For a confirmed quotation or confirmed store order, HACIEN accepts one-time online payments in Philippine pesos (PHP) processed through our payment provider, PayMongo, under our [Terms of Sale](/terms-of-sale). HACIEN does not charge recurring or automatic payments. Website screens and PayMongo emails are payment confirmations only; HACIEN issues its own BIR-registered Sales Invoice, and a Collection Receipt when payment is received, as described in our Terms of Sale.",
     );
     expect(text).toContain(
-      "Prices on this website are in Philippine pesos (PHP). Final price and availability are confirmed in your written quotation.",
+      "Prices shown on this website are indicative prices in Philippine pesos (PHP). Final price, availability, delivery fees, and payment terms are confirmed in our written quotation under our [Terms of Sale](/terms-of-sale).",
+    );
+    expect(text).toContain(
+      "Product pages, indicative PHP prices, specifications, photos and brand names help you plan and describe what you need. Because we source every item per order and keep no office stock, final availability and final prices are confirmed in our written quotation. Brand names and logos belong to their owners.",
     );
     expect(text).not.toContain("does not take orders or payments");
     expect(text).not.toContain("Nothing on the website is a price, offer or promise.");
@@ -304,5 +309,47 @@ describe("B4: no firm-price or selling-price wording on store surfaces", () => {
     }
     expect(cart).toContain("Items from the store can be added to this list, then sent to us as one enquiry.");
     expect(cart).not.toMatch(/firm price/i);
+  });
+});
+
+describe("Part 2: locked legal texts, word for word", () => {
+  it("Warranty v1.2 section 6, its history note and the version bump", () => {
+    const section = warrantyPage.sections.find((item) => item.title.startsWith("6."));
+    expect(section?.title).toBe("6. Annual software licences");
+    expect(legalPagePlainText(warrantyPage)).toContain(
+      "1-year annual software licences (one-time payment, manual renewal) and perpetual software licences, when supplied under a confirmed quotation, follow the publisher's licence terms. HACIEN does not offer recurring subscriptions or automatic billing. Once a licence is activated, we can't take it back for change of mind. If a licence key is faulty, wrong, or doesn't work, we will fix, replace, or refund it as the law requires.",
+    );
+    expect(legalPagePlainText(warrantyPage)).not.toContain("subscriptions follow");
+    expect(warrantyPage.meta.find((item) => item.label === "Version")?.value).toBe("1.2");
+    const history = legalPagePlainText(policyHistoryPage);
+    expect(history).toContain("Warranty and Returns: changes from v1.1");
+    expect(history).toContain(
+      "Warranty and Returns v1.2: section 6 renamed from 'Software licences and subscriptions' to 'Annual software licences', clarifying one-time payment and manual renewal with no recurring subscriptions or automatic billing, and confirming statutory remedies for faulty or wrong licence keys.",
+    );
+  });
+
+  it("Terms of Sale section 8: payment destination and where to pay", () => {
+    const text = legalPagePlainText(termsOfSalePage);
+    expect(text).toContain(
+      "**Payment destination and clearing:** payment is credited to your order only when received in the HACIEN bank account printed on your quotation, settled through an official HACIEN online payment link or online checkout processed by PayMongo, or (where your quotation expressly states cash on delivery) received by our authorized delivery representative against an official HACIEN Sales Invoice or Collection Receipt. Checks are credited only after clearing.",
+    );
+    expect(text).toContain(
+      "**Where to pay:** only to the payee name (**HACIEN INFORMATION TECHNOLOGY SOLUTIONS**) and bank account printed on your HACIEN quotation or Delivery Details sheet, or through an official PayMongo payment link or checkout issued by HACIEN. Checks are payable to **HACIEN INFORMATION TECHNOLOGY SOLUTIONS**.",
+    );
+    expect(text).not.toContain("Payment destination and check clearing");
+  });
+
+  it("Privacy v2.9 section 3 transaction row and section 8 PayMongo row", () => {
+    const text = legalPagePlainText(privacyPage);
+    expect(text).toContain(
+      "Delivery Receipts, Sales Invoices, Collection Receipts, payment and PayMongo transaction reference records (HACIEN does not collect or store raw card numbers, CVVs, or e-wallet PINs), warranty claims",
+    );
+    const storage = privacyPage.sections.find((item) => item.title === "8. Where your data is stored");
+    const table = storage?.blocks.find((block) => block.kind === "table");
+    expect(table && "rows" in table ? table.rows : []).toContainEqual([
+      "PayMongo (PayMongo Philippines, Inc. / PayMongo Payments, Inc.)",
+      "Online payment processing and refund reversals (BSP-regulated Operator of Payment Systems / EMI)",
+      "Philippines and PayMongo's PCI DSS Level 1 cloud infrastructure",
+    ]);
   });
 });

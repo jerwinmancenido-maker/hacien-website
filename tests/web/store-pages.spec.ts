@@ -431,10 +431,17 @@ describe("homepage store section (Slice 4)", () => {
     // The trim keeps the honest content: sourced per order, anything
     // requestable as a quotation, prices in PHP confirmed in the
     // written quotation (Stage 1, P-4).
-    expect(props(heading).description as string).toContain("sourced per order");
-    expect(props(heading).description as string).toContain("requested as a formal quotation");
-    expect(props(emptyState).emptyText as string).toContain("Philippine pesos (PHP)");
-    expect(props(emptyState).emptyText as string).toContain("confirmed in your written quotation");
+    // Final Lock copy, section 3.1: the locked description, and the
+    // links with no empty-state heading or text.
+    expect(props(heading).description).toBe(
+      "Hardware and equipment for your office, with indicative prices in Philippine pesos (PHP). Everything is sourced per confirmed order, and any item can be requested as a written quotation.",
+    );
+    expect(props(emptyState).emptyHeading).toBe("");
+    expect(props(emptyState).emptyText).toBe("");
+    expect(props(emptyState).links).toEqual([
+      { href: "/store/products", label: "See hardware and prices", primary: true },
+      { href: "/products", label: "Browse the full catalogue" },
+    ]);
   });
 
   it("the section copy carries no prepaid or checkout wording (G14 sweep)", () => {

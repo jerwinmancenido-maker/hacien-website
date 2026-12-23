@@ -34,9 +34,9 @@ export function StoreEmptyState({
 }) {
   const panel = (
       <div className="rounded-[24px] border border-grey-200 bg-white p-6 sm:p-8">
-        <h3 className="text-lg font-semibold text-ink">{emptyHeading}</h3>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-grey-600">{emptyText}</p>
-        <div className="mt-5 flex flex-wrap gap-3">
+        {emptyHeading ? <h3 className="text-lg font-semibold text-ink">{emptyHeading}</h3> : null}
+        {emptyText ? <p className="mt-2 max-w-2xl text-sm leading-6 text-grey-600">{emptyText}</p> : null}
+        <div className={emptyHeading || emptyText ? "mt-5 flex flex-wrap gap-3" : "flex flex-wrap gap-3"}>
           {links.map((link) =>
             link.primary ? (
               <Link

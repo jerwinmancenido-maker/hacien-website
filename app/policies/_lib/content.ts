@@ -109,8 +109,11 @@ const termsOfSaleVersions: DocumentVersions = {
 };
 
 const warrantyVersions: DocumentVersions = {
-  current: { version: "1.1", effective: published },
-  earlier: [{ version: "1.0", effective: "November 2, 2026" }],
+  current: { version: "1.2", effective: paymongoDate },
+  earlier: [
+    { version: "1.1", effective: published },
+    { version: "1.0", effective: "November 2, 2026" },
+  ],
 };
 
 const privacyVersions: DocumentVersions = {
@@ -302,7 +305,7 @@ export const privacyPage: LegalPageModel = {
             ],
             [
               "Transaction records",
-              "Delivery Receipts, Sales Invoices, Collection Receipts, payment records, warranty claims",
+              "Delivery Receipts, Sales Invoices, Collection Receipts, payment and PayMongo transaction reference records (HACIEN does not collect or store raw card numbers, CVVs, or e-wallet PINs), warranty claims",
               "Made by HACIEN for each order",
             ],
             [
@@ -530,6 +533,11 @@ export const privacyPage: LegalPageModel = {
               "AI chat replies",
               "Anthropic PBC, United States (and its cloud infrastructure providers)",
             ],
+            [
+              "PayMongo (PayMongo Philippines, Inc. / PayMongo Payments, Inc.)",
+              "Online payment processing and refund reversals (BSP-regulated Operator of Payment Systems / EMI)",
+              "Philippines and PayMongo's PCI DSS Level 1 cloud infrastructure",
+            ],
           ],
         },
         p("**Processing outside the Philippines:** these services, and the companies they use (their sub-processors, such as cloud providers), may store or process data outside the Philippines. We use them under their own data protection terms, and we remain responsible for your data."),
@@ -689,7 +697,7 @@ export const termsPage: LegalPageModel = {
       blocks: [
         ul([
           "This website helps you learn about HACIEN and send inquiries and requests for quotation (RFQs).",
-          "Prices on this website are in Philippine pesos (PHP). Final price and availability are confirmed in your written quotation.",
+          "Prices shown on this website are indicative prices in Philippine pesos (PHP). Final price, availability, delivery fees, and payment terms are confirmed in our written quotation under our [Terms of Sale](/terms-of-sale).",
           "Buying from HACIEN is covered by our [Terms of Sale](/terms-of-sale).",
           "Please use the site honestly.",
           "The website chat is assisted by AI. Its answers are guidance only — prices and terms are only in our written quotation.",
@@ -705,13 +713,13 @@ export const termsPage: LegalPageModel = {
     {
       title: "2. What the website is for",
       blocks: [
-        p("You can read about our products and services, build an RFQ list, send inquiries, request quotations, track a request, and contact us. Confirmed orders can be paid online in Philippine pesos (PHP) through PayMongo (for example by payment link), or by bank transfer, check or cash. HACIEN issues its own BIR-registered Sales Invoice, and a Collection Receipt when payment is received."),
+        p("You can read about our products and services, view indicative PHP prices on our store, build an RFQ list, send inquiries, request quotations, track a request, and contact us. Sending an inquiry or request for quotation does not create an order, and no payment is taken when you submit a request. For a confirmed quotation or confirmed store order, HACIEN accepts one-time online payments in Philippine pesos (PHP) processed through our payment provider, PayMongo, under our [Terms of Sale](/terms-of-sale). HACIEN does not charge recurring or automatic payments. Website screens and PayMongo emails are payment confirmations only; HACIEN issues its own BIR-registered Sales Invoice, and a Collection Receipt when payment is received, as described in our Terms of Sale."),
       ],
     },
     {
       title: "3. Website information is for reference",
       blocks: [
-        p("Product pages, specifications, photos and brand names help you describe what you need. They do not mean an item is in stock or available at a certain price. We buy every item per order and keep no stock, so availability and prices are confirmed only in a written quotation. Brand names and logos belong to their owners."),
+        p("Product pages, indicative PHP prices, specifications, photos and brand names help you plan and describe what you need. Because we source every item per order and keep no office stock, final availability and final prices are confirmed in our written quotation. Brand names and logos belong to their owners."),
       ],
     },
     {
@@ -929,10 +937,10 @@ export const termsOfSalePage: LegalPageModel = {
           "**Payment terms:** payment timing, deposit (if any), and method are stated in your quotation and govern your order.",
           "**Pre-order payment conditions:** where your quotation requires full or partial payment before procurement (such as for software licenses or special-order items), we place the supplier order only after that payment is received and cleared.",
           "**Credit terms:** credit terms (such as Net 30) apply only to approved corporate and government accounts, and only when expressly stated in your quotation.",
-          "**Payment destination and check clearing:** payment is credited to your order only when received in the HACIEN account printed on your quotation (or, where your quotation states cash on delivery, by our authorized delivery representative against an official HACIEN Sales Invoice or Collection Receipt). Checks are credited only after clearing.",
+          "**Payment destination and clearing:** payment is credited to your order only when received in the HACIEN bank account printed on your quotation, settled through an official HACIEN online payment link or online checkout processed by PayMongo, or (where your quotation expressly states cash on delivery) received by our authorized delivery representative against an official HACIEN Sales Invoice or Collection Receipt. Checks are credited only after clearing.",
           "**Payment methods:** online payment in Philippine pesos (PHP) through PayMongo (by payment link or online checkout), bank transfer, check, or cash.",
           `**One-time payments only:** ${ONE_TIME_PAYMENTS_CLAUSE}`,
-          "**Where to pay:** only to the payee name and bank account printed on your HACIEN quotation or Delivery Details sheet. Checks are payable to **HACIEN INFORMATION TECHNOLOGY SOLUTIONS**.",
+          "**Where to pay:** only to the payee name (**HACIEN INFORMATION TECHNOLOGY SOLUTIONS**) and bank account printed on your HACIEN quotation or Delivery Details sheet, or through an official PayMongo payment link or checkout issued by HACIEN. Checks are payable to **HACIEN INFORMATION TECHNOLOGY SOLUTIONS**.",
           "**HACIEN will never change its bank details by email or chat alone.** If anyone asks you to pay a different account, call or email us at sales@haciensolutions.com before paying.",
         ]),
       ],
@@ -1081,9 +1089,9 @@ export const warrantyPage: LegalPageModel = {
       ],
     },
     {
-      title: "6. Software licences and subscriptions",
+      title: "6. Annual software licences",
       blocks: [
-        p("Software and cloud subscriptions follow the publisher's licence terms. Once a licence is activated, we can't take it back for change of mind. If a key is faulty or doesn't work, we will fix or replace it."),
+        p("1-year annual software licences (one-time payment, manual renewal) and perpetual software licences, when supplied under a confirmed quotation, follow the publisher's licence terms. HACIEN does not offer recurring subscriptions or automatic billing. Once a licence is activated, we can't take it back for change of mind. If a licence key is faulty, wrong, or doesn't work, we will fix, replace, or refund it as the law requires."),
       ],
     },
   ],
@@ -1269,6 +1277,10 @@ export const policyHistoryPage: LegalPageModel = {
         p("**Warranty and Returns: changes from v1.0**"),
         ul([
           "Warranty and Returns v1.1: warranty drop-offs at our Suntree Tower office are by prior appointment (Monday to Friday, 9:00 AM – 6:00 PM PHT, excluding holidays).",
+        ]),
+        p("**Warranty and Returns: changes from v1.1**"),
+        ul([
+          "Warranty and Returns v1.2: section 6 renamed from 'Software licences and subscriptions' to 'Annual software licences', clarifying one-time payment and manual renewal with no recurring subscriptions or automatic billing, and confirming statutory remedies for faulty or wrong licence keys.",
         ]),
         p("**Privacy Policy: Changes from v2.8**"),
         ul([

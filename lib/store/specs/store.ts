@@ -135,7 +135,7 @@ export function buildHomeStoreSectionSpec(
           eyebrow: "Online Store",
           title: "The HACIEN store",
           description:
-            "Prices in Philippine pesos (PHP) for common IT items. Everything is sourced per order; anything can be requested as a formal quotation.",
+            "Hardware and equipment for your office, with indicative prices in Philippine pesos (PHP). Everything is sourced per confirmed order, and any item can be requested as a written quotation.",
         },
       },
       ...(entries.length > 0
@@ -146,7 +146,19 @@ export function buildHomeStoreSectionSpec(
             },
           ]
         : []),
-      PRICE_LIST_LINK_NODE,
+      // The block's links only, with no empty-state heading or text
+      // (Final Lock copy, section 3.1).
+      {
+        name: "StoreEmptyState",
+        properties: {
+          emptyHeading: "",
+          emptyText: "",
+          links: [
+            { href: "/store/products", label: "See hardware and prices", primary: true },
+            { href: "/products", label: "Browse the full catalogue" },
+          ],
+        },
+      },
       {
         name: "CTABand",
         properties: {

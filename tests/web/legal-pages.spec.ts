@@ -74,11 +74,11 @@ describe("legal page content", () => {
         expect(page.versionLine).not.toContain("Version");
         expect(page.meta.find((item) => item.label === "Effective")).toBeUndefined();
       } else if (
-        ["/privacy", "/terms", "/terms-of-sale", "/legal", "/refund-policy"].includes(page.path)
+        ["/privacy", "/terms", "/terms-of-sale", "/warranty", "/legal", "/refund-policy"].includes(page.path)
       ) {
         // The Stage 1 PayMongo update (Privacy v2.9, Terms of Use v2.3,
-        // Terms of Sale v1.4 with its refund page, Legal v2.1) carries
-        // its own effective date; the other documents keep theirs.
+        // Terms of Sale v1.4 with its refund page, Warranty v1.2, Legal
+        // v2.1) carries its own effective date; the other documents keep theirs.
         expect(page.versionLine).toContain(PAYMONGO_DATE);
         expect(page.meta.find((item) => item.label === "Effective")?.value).toBe(PAYMONGO_DATE);
       } else {
@@ -107,8 +107,8 @@ describe("legal page content", () => {
     expect(privacyText).not.toContain("we don't send promo newsletters");
     expect(termsOfSaleText).toContain("Version 1.4");
     expect(termsOfSaleText).toContain("Replaces version 1.3");
-    expect(warrantyText).toContain("Version 1.1");
-    expect(warrantyText).toContain("Replaces version 1.0 (effective November 2, 2026)");
+    expect(warrantyText).toContain("Version 1.2");
+    expect(warrantyText).toContain("Replaces version 1.1 (effective November 2, 2026)");
     expect(terms && legalPagePlainText(terms)).toContain(
       "Replaces version 2.2 (effective November 23, 2026)",
     );
@@ -120,7 +120,7 @@ describe("legal page content", () => {
       "[Return, Refund, and Cancellation Policy](/refund-policy) Cancellations, returns and refunds (part of the Terms of Sale) v1.4",
     );
     expect(policies && legalPagePlainText(policies)).toContain(
-      "[Warranty and Returns](/warranty) Manufacturer or supplier warranty, and how to make a claim v1.1",
+      "[Warranty and Returns](/warranty) Manufacturer or supplier warranty, and how to make a claim v1.2",
     );
     expect(policies && legalPagePlainText(policies)).toContain(
       "[Privacy Policy](/privacy) What personal data we keep, why, and your rights v2.9",
@@ -136,7 +136,8 @@ describe("legal page content", () => {
     expect(historyText).toContain("Business and Legal Information: Changes from v2.0");
     expect(historyText).toContain("Terms of Sale v1.2 November 2, 2026");
     expect(historyText).toContain("Terms of Sale v1.1 November 2, 2026");
-    expect(historyText).toContain("[Warranty and Returns](/warranty) v1.1");
+    expect(historyText).toContain("[Warranty and Returns](/warranty) v1.2");
+    expect(historyText).toContain("Warranty and Returns v1.1 November 2, 2026");
     expect(historyText).toContain("[Privacy Policy](/privacy) v2.9");
     expect(historyText).toContain("Privacy Policy v2.7 November 10, 2026");
     expect(historyText).toContain("Privacy Policy v2.6 November 9, 2026");
@@ -188,9 +189,9 @@ describe("legal page content", () => {
     const page = legalPages.find((candidate) => candidate.path === "/warranty");
     expect(page).toBeDefined();
     const effective = page?.meta.find((item) => item.label === "Effective")?.value;
-    expect(effective).toBe("November 2, 2026");
+    expect(effective).toBe(PAYMONGO_DATE);
     expect(page?.versionLine).toBe(
-      `Version 1.1 · Effective ${effective} · Replaces version 1.0 (effective November 2, 2026)`,
+      `Version 1.2 · Effective ${effective} · Replaces version 1.1 (effective November 2, 2026)`,
     );
   });
 
@@ -356,12 +357,12 @@ describe("legal page content", () => {
     expect(tosText).not.toContain("unless it states a different period");
     expect(tosText).not.toContain("unless it says otherwise");
 
-    // Warranty and Returns v1.1
+    // Warranty and Returns v1.2 (Stage 1; v1.1 kept the appointment line)
     expect(warranty?.versionLine).toBe(
-      "Version 1.1 · Effective November 2, 2026 · Replaces version 1.0 (effective November 2, 2026)",
+      `Version 1.2 · Effective ${PAYMONGO_DATE} · Replaces version 1.1 (effective November 2, 2026)`,
     );
-    expect(warranty?.meta.find((item) => item.label === "Version")?.value).toBe("1.1");
-    expect(warranty?.meta.find((item) => item.label === "Replaces")?.value).toBe("1.0 (November 2, 2026)");
+    expect(warranty?.meta.find((item) => item.label === "Version")?.value).toBe("1.2");
+    expect(warranty?.meta.find((item) => item.label === "Replaces")?.value).toBe("1.1 (November 2, 2026)");
     expect(warrantyText).toContain(
       "Drop-offs at our Suntree Tower office are by prior appointment (Monday to Friday, 9:00 AM – 6:00 PM PHT, excluding holidays).",
     );
@@ -561,7 +562,7 @@ describe("legal routes", () => {
       // The Stage 1 PayMongo documents carry their own effective date,
       // like the content tests above encode; the Warranty and the
       // history page show the shared publish date.
-      if (["/privacy", "/terms", "/terms-of-sale", "/legal", "/refund-policy"].includes(page.path)) {
+      if (["/privacy", "/terms", "/terms-of-sale", "/warranty", "/legal", "/refund-policy"].includes(page.path)) {
         expect(html, page.path).toContain(PAYMONGO_DATE);
       } else if (page.path !== "/policies") expect(html, page.path).toContain(LEGAL_PUBLISH_DATE);
       expect(html).not.toContain("cinematic-aurora");
@@ -576,7 +577,7 @@ describe("legal routes", () => {
     const policiesHtml = await policies.text();
     expect(policies.status).toBe(200);
     expect(policies.headers.get("location")).toBeNull();
-    expect(policiesHtml).toContain("v1.1");
+    expect(policiesHtml).toContain("v1.2");
     expect(policiesHtml).toContain("v2.9");
     expect(policiesHtml).toContain("Return, Refund, and Cancellation Policy");
 
