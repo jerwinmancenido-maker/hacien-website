@@ -57,7 +57,7 @@ export function StoreProductDetail({ product }: { product: StoreProduct }) {
   const isSubscriptions = product.shelf === "subscriptions";
   const shelfHref = isSubscriptions ? "/store/subscriptions" : "/store/products";
   const shelfBackLabel = isSubscriptions
-    ? "Back to the subscriptions shelf"
+    ? "Back to the software licences shelf"
     : "Back to the products shelf";
   const hasPlanFacts = Boolean(
     product.publisher ||

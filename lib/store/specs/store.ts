@@ -6,10 +6,15 @@
  * entries — legacy entries and `hidden` entries cannot reach a store
  * surface through here.
  *
- * Copy posture (plan §1, §7 risk 2): enquiry-shaped plain words only.
- * Nothing here implies a price is taken, a payment happens, or stock is
- * held — the published Terms of Sale govern until the store addendum
- * lands.
+ * Copy posture (plan §1, §7 risk 2; Stage 1 P-4/P-4b): plain words
+ * only. Prices are in Philippine pesos (PHP) and confirmed in the
+ * written quotation; nothing here claims stock is held. No placeholder
+ * copy: a surface with nothing to list says nothing about it, and the
+ * products surfaces point to the indicative price list instead.
+ *
+ * The second shelf (1-year annual software licences) is built but OFF
+ * (lib/store/flags.ts): while it is off no spec names it, links to it,
+ * or describes it.
  */
 
 import type { Metadata } from "next";
@@ -20,46 +25,67 @@ import {
   type StoreProduct,
   type StoreShelf,
 } from "@/data/products";
+import {
+  INDICATIVE_PRICE_LABEL,
+  indicativePriceItems,
+} from "@/data/indicativePriceList";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
 import { storeProductsForShelf, visibleStoreProducts } from "@/lib/store/catalogue";
+import { isAnnualLicencesShelfEnabled, SOFTWARE_LICENCES_SHELF_NAME } from "@/lib/store/flags";
 import type { SurfaceSpec } from "@/lib/store/spec";
 
 const PRODUCTS_RULES: readonly string[] = [
-  "A firm price is the exact selling price for the item.",
   "An indicative price is a guide: the final price is confirmed on the quotation.",
   "Everything is sourced per order; we hold no stock. Delivery timing is confirmed on the quotation.",
   "Any product can be requested as a formal quotation, whether or not it shows a price.",
 ];
 
 const SUBSCRIPTIONS_RULES: readonly string[] = [
-  "Plans are listed with the selling price per term, for enquiry.",
-  "This shelf is display and enquiry only. No activation is promised on this page.",
-  "Consumption-billed services never carry a firm price here; they are handled by quotation.",
-  "Seats, terms, and what onboarding needs are confirmed on the quotation.",
+  "Each licence is for a 1-year term and is a one-time payment.",
+  "Renewal is manual: nothing renews or is charged automatically.",
+  "Seats and what onboarding needs are confirmed on the quotation.",
 ];
 
-const PRODUCTS_EMPTY_LINKS = [
-  { href: "/products", label: "Browse the full catalogue" },
-  { href: "/brands", label: "See the brands we carry" },
-  { href: "/quote", label: "Request a quotation", primary: true },
-];
+/** The indicative price list node (P-4), named on /store/products. */
+const INDICATIVE_PRICE_LIST_NODE = {
+  name: "IndicativePriceList",
+  properties: {
+    title: "Indicative hardware prices",
+    label: INDICATIVE_PRICE_LABEL,
+    items: indicativePriceItems,
+  },
+};
 
-const SUBSCRIPTIONS_EMPTY_LINKS = [
-  { href: "/quote", label: "Request a quotation", primary: true },
-  { href: "/contact", label: "Contact us" },
-];
+/** The block on the homepage store section and on /store that points to
+ *  the indicative price list (P-4). It reuses the store's link-panel
+ *  component; its copy states what is there, not what is missing. */
+const PRICE_LIST_LINK_NODE = {
+  name: "StoreEmptyState",
+  properties: {
+    emptyHeading: "Indicative prices for common IT items",
+    emptyText:
+      "Servers, laptops, monitors, printers and UPS units, with indicative prices in Philippine pesos (PHP). Final price and availability are confirmed in your written quotation.",
+    links: [
+      { href: "/store/products", label: "See hardware and prices", primary: true },
+      { href: "/quote", label: "Request a quotation" },
+    ],
+  },
+};
 
-function shelfSectionNode(
+/** One shelf's section, or nothing when the shelf has no visible
+ *  entries: an empty shelf renders no placeholder panel (P-4b). */
+function shelfSectionNodes(
   shelf: StoreShelf,
   entries: ReturnType<typeof storeProductsForShelf>,
   heading: { title: string; description?: string },
   includeRules: boolean,
 ) {
+  if (entries.length === 0) return [];
   const isProducts = shelf === "products";
-  return {
+  return [{
     name: "ShelfSection",
     properties: {
-      eyebrow: isProducts ? "Shelf 1" : "Shelf 2",
+      eyebrow: isProducts ? "Products" : "Software licences",
       title: heading.title,
       ...(heading.description ? { description: heading.description } : {}),
       // The shelf's rules ride the section only on the shelf's own
@@ -69,20 +95,17 @@ function shelfSectionNode(
       // finding F2).
       ...(includeRules ? { rules: isProducts ? PRODUCTS_RULES : SUBSCRIPTIONS_RULES } : {}),
       products: entries,
-      emptyHeading: isProducts ? "No products are listed yet" : "No plans are listed yet",
-      emptyText: isProducts
-        ? "The first priced products will appear here as the catalogue is published. Until then, the full range is in the catalogue: browse it, or send us your list and we will prepare a quotation."
-        : "Subscription plans will appear here with their prices per term as the catalogue is published. Tell us which tools your team uses and we will quote the plans for you.",
-      links: isProducts ? PRODUCTS_EMPTY_LINKS : SUBSCRIPTIONS_EMPTY_LINKS,
+      // Never shown: the section is omitted when the shelf is empty.
+      emptyHeading: "",
+      emptyText: "",
+      links: [],
     },
-  };
+  }];
 }
 
 const STORE_WIDE_RULES: readonly string[] = [
-  "A firm price is the exact selling price for the item.",
   "An indicative price is a guide: the final price is confirmed on the quotation.",
   "Everything is sourced per order; we hold no stock. Delivery timing is confirmed on the quotation.",
-  "Subscription plans are listed with the selling price per term, for enquiry.",
 ];
 
 /**
@@ -112,7 +135,7 @@ export function buildHomeStoreSectionSpec(
           eyebrow: "Online Store",
           title: "The HACIEN store",
           description:
-            "Priced products and software plans, listed as the catalogue is published. Everything is sourced per order; anything can be requested as a formal quotation.",
+            "Hardware and equipment for your office, with indicative prices in Philippine pesos (PHP). Everything is sourced per confirmed order, and any item can be requested as a written quotation.",
         },
       },
       ...(entries.length > 0
@@ -122,20 +145,20 @@ export function buildHomeStoreSectionSpec(
               properties: { products: entries },
             },
           ]
-        : [
-            {
-              name: "StoreEmptyState",
-              properties: {
-                emptyHeading: "No products are listed yet",
-                emptyText:
-                  "Products and plans will appear here as the catalogue is published. Until then, browse the full catalogue or send us your list for a quotation.",
-                links: [
-                  { href: "/store", label: "Visit the store", primary: true },
-                  { href: "/products", label: "Browse the full catalogue" },
-                ],
-              },
-            },
-          ]),
+        : []),
+      // The block's links only, with no empty-state heading or text
+      // (Final Lock copy, section 3.1).
+      {
+        name: "StoreEmptyState",
+        properties: {
+          emptyHeading: "",
+          emptyText: "",
+          links: [
+            { href: "/store/products", label: "See hardware and prices", primary: true },
+            { href: "/products", label: "Browse the full catalogue" },
+          ],
+        },
+      },
       {
         name: "CTABand",
         properties: {
@@ -163,17 +186,18 @@ export function buildStoreIndexSpec(
           eyebrow: "Online Store",
           title: "The HACIEN store",
           description:
-            "Two shelves in one store: products with firm prices where a price is committed, and software subscriptions shown for enquiry. Everything is sourced per order, and anything here can be requested as a formal quotation.",
+            "Indicative prices in Philippine pesos (PHP) for common IT items. Everything is sourced per order, and anything here can be requested as a formal quotation.",
           image: "office",
-          primaryAction: { href: "/store/products", label: "Browse products" },
-          secondaryAction: { href: "/store/subscriptions", label: "Browse subscriptions" },
+          primaryAction: { href: "/store/products", label: "See products and prices" },
+          secondaryAction: { href: "/quote", label: "Request a quotation" },
           // No hero highlight cards: they carried the store's rules
           // ahead of the content (run 131, finding F2). The rules sit
           // in the single quiet strip below both shelf sections.
           highlights: [],
         },
       },
-      shelfSectionNode(
+      { ...PRICE_LIST_LINK_NODE, properties: { ...PRICE_LIST_LINK_NODE.properties, padded: true } },
+      ...shelfSectionNodes(
         "products",
         storeProductsForShelf("products", list),
         {
@@ -182,15 +206,17 @@ export function buildStoreIndexSpec(
         },
         false,
       ),
-      shelfSectionNode(
-        "subscriptions",
-        storeProductsForShelf("subscriptions", list),
-        {
-          title: "Software & subscriptions",
-          description: "Fixed-price software plans, shown for enquiry.",
-        },
-        false,
-      ),
+      ...(isAnnualLicencesShelfEnabled()
+        ? shelfSectionNodes(
+            "subscriptions",
+            storeProductsForShelf("subscriptions", list),
+            {
+              title: SOFTWARE_LICENCES_SHELF_NAME,
+              description: "Each licence is a one-time payment for a 1-year term, renewed manually.",
+            },
+            false,
+          )
+        : []),
       {
         name: "StoreRulesStrip",
         properties: { rules: STORE_WIDE_RULES },
@@ -200,7 +226,7 @@ export function buildStoreIndexSpec(
         properties: {
           title: "Need something that is not listed?",
           description:
-            "The store lists a first set of items. HACIEN supplies the full catalogue: send your list, your specifications, or your deadline, and we will prepare a quotation.",
+            "HACIEN sources far more than is listed here: send your list, your specifications, or your deadline, and we will prepare a quotation.",
         },
       },
     ],
@@ -249,12 +275,16 @@ export function buildStoreProductMetadata(product: StoreProduct): Metadata {
   });
 }
 
-/** One shelf's listing page (`/store/products` or `/store/subscriptions`). */
+/** One shelf's listing page (`/store/products`, or `/store/subscriptions`
+ *  while the second shelf's flag is on). The products listing leads with
+ *  the indicative price list (P-4); the feed shelf follows only when it
+ *  has visible entries, so no empty-state panel shows while the list runs. */
 export function buildShelfListingSpec(
   shelf: StoreShelf,
   list: readonly Product[] = catalogueProducts,
 ): SurfaceSpec {
   const isProducts = shelf === "products";
+  const entries = storeProductsForShelf(shelf, list);
   return {
     surface: isProducts ? "store-shelf-products" : "store-shelf-subscriptions",
     components: [
@@ -262,30 +292,35 @@ export function buildShelfListingSpec(
         name: "PageHero",
         properties: {
           eyebrow: "Online Store",
-          title: isProducts ? "The products shelf" : "The subscriptions shelf",
+          title: isProducts ? "Products and prices" : SOFTWARE_LICENCES_SHELF_NAME,
           description: isProducts
-            ? "Hardware and equipment with firm prices where a price is committed. Everything is sourced per order."
-            : "Fixed-price software plans with the selling price per term, shown for enquiry. Consumption-billed services are quoted, never priced here.",
+            ? "Indicative prices in Philippine pesos (PHP) for common IT items. Everything is sourced per order."
+            : "1-year software licences, each a one-time payment with manual renewal. Consumption-billed services are quoted, never priced here.",
           image: isProducts ? "workstation" : "cloud",
           primaryAction: { href: "/quote", label: "Request a quotation" },
           secondaryAction: { href: "/store", label: "Back to the store" },
           highlights: [],
         },
       },
-      shelfSectionNode(
+      ...(isProducts ? [INDICATIVE_PRICE_LIST_NODE] : []),
+      ...shelfSectionNodes(
         shelf,
-        storeProductsForShelf(shelf, list),
+        entries,
         {
-          title: isProducts ? "Listed products" : "Listed plans",
+          title: isProducts ? "Listed products" : "Listed licences",
         },
         true,
       ),
+      // With no feed entries, the shelf's rules still close the page.
+      ...(entries.length === 0
+        ? [{ name: "StoreRulesStrip", properties: { rules: isProducts ? PRODUCTS_RULES : SUBSCRIPTIONS_RULES } }]
+        : []),
       {
         name: "CTABand",
         properties: {
           title: "Need something that is not listed?",
           description:
-            "The store lists a first set of items. HACIEN supplies the full catalogue: send your list, your specifications, or your deadline, and we will prepare a quotation.",
+            "HACIEN sources far more than is listed here: send your list, your specifications, or your deadline, and we will prepare a quotation.",
         },
       },
     ],
@@ -311,10 +346,10 @@ export function buildEnquiryListSpec(turnstileSiteKey: string): SurfaceSpec {
           eyebrow: "Online Store",
           title: "Your enquiry list",
           description:
-            "The items you collected from the store shelves, ready to send as one enquiry per shelf. We reply with a quotation. Sending a list is not an order, and no payment is taken.",
+            "The items you collected from the store, ready to send as one enquiry. We reply with a quotation. Sending a list is not an order, and no payment is taken.",
           image: "office",
           primaryAction: { href: "/store/products", label: "Browse products" },
-          secondaryAction: { href: "/store/subscriptions", label: "Browse subscriptions" },
+          secondaryAction: { href: "/quote", label: "Request a quotation" },
           highlights: [],
         },
       },
@@ -325,13 +360,13 @@ export function buildEnquiryListSpec(turnstileSiteKey: string): SurfaceSpec {
           text: "Your list goes to our team as an enquiry. We review it and reply with a quotation; nothing is ordered, reserved, or charged until you confirm a quotation with us.",
         },
       },
-      { name: "EnquiryCart", properties: { turnstileSiteKey } },
+      { name: "EnquiryCart", properties: { turnstileSiteKey, licencesShelfEnabled: isAnnualLicencesShelfEnabled() } },
       {
         name: "CTABand",
         properties: {
           title: "Need something that is not listed?",
           description:
-            "The store lists a first set of items. HACIEN supplies the full catalogue: send your list, your specifications, or your deadline, and we will prepare a quotation.",
+            "HACIEN sources far more than is listed here: send your list, your specifications, or your deadline, and we will prepare a quotation.",
         },
       },
     ],

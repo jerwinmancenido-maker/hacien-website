@@ -1,7 +1,7 @@
 /** Match a visitor's words to services already published on the site. */
 
 import { categories } from "@/data/products";
-import { solutions } from "@/data/solutions";
+import { visibleSolutions } from "@/data/solutions";
 import { getIndustriesContent } from "@/lib/cms/content";
 
 const SOLUTION_KEYS: Record<string, string[]> = {
@@ -37,7 +37,7 @@ export function matchSiteOfferings(text: string): string[] {
     if (lines.length >= 4 || lines.includes(line)) return;
     lines.push(line);
   };
-  for (const solution of solutions) {
+  for (const solution of visibleSolutions()) {
     const keys = [solution.title.toLowerCase(), ...(SOLUTION_KEYS[solution.slug] || [])];
     if (keys.some((key) => hay.includes(key))) push(`${solution.title} — ${solution.summary}`);
   }

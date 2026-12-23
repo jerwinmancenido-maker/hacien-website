@@ -31,6 +31,36 @@ const privacyV27Date = "November 10, 2026";
  *  date moves with it. */
 const tinGateDate = "November 23, 2026";
 
+/** Effective date of the PayMongo compliance update (Stage 1): Website
+ *  Terms of Use v2.3, Terms of Sale v1.4 (with the Return, Refund, and
+ *  Cancellation Policy page), Privacy Policy v2.9 and Business and Legal
+ *  Information v2.1. Only those four documents changed, so they carry
+ *  their own date like the v2.4 update. Set at publish: if the release
+ *  ships on another day, this date moves with it. */
+const paymongoDate = "December 29, 2026";
+
+/** The one-time payments clause (P-3), stated once and used by the Terms
+ *  of Sale (section 8) and the Return, Refund, and Cancellation Policy. */
+export const ONE_TIME_PAYMENTS_CLAUSE =
+  "HACIEN accepts one-time payments only. HACIEN does not charge recurring or automatic payments, and there is no auto-renewal.";
+
+/** The refund timing and method (P-3b), verbatim. */
+export const REFUND_TIMING_TEXT =
+  "Refunds approved under this policy are issued within 15 business days of approval. Payments made through PayMongo are refunded to the original payment method where that method allows it; otherwise by bank transfer. The refund may take longer to appear, depending on the customer's bank or payment provider.";
+
+/** The reporting windows, without a lead-in. */
+const REPORTING_WINDOWS_BODY =
+  "report missing, wrong or damaged contents within **3 days** of delivery. Report **visible physical damage within 24 hours**. Report by email (sales@haciensolutions.com) or Viber, with your DR number and photos.";
+
+/** Terms of Sale section 6's reporting windows, with their bold lead-in. */
+export const REPORTING_WINDOWS_TEXT = `**Reporting problems after delivery:** ${REPORTING_WINDOWS_BODY}`;
+
+/** The same windows for the Return, Refund, and Cancellation Policy page,
+ *  where the section heading already says "Reporting problems after
+ *  delivery": no lead-in, first letter capitalised. */
+export const REPORTING_WINDOWS_STANDALONE_TEXT =
+  REPORTING_WINDOWS_BODY.charAt(0).toUpperCase() + REPORTING_WINDOWS_BODY.slice(1);
+
 function p(text: string): LegalBlock {
   return { kind: "p", text };
 }
@@ -69,8 +99,9 @@ type VersionEntry = { version: string; effective: string };
 type DocumentVersions = { current: VersionEntry; earlier: VersionEntry[] };
 
 const termsOfSaleVersions: DocumentVersions = {
-  current: { version: "1.3", effective: published },
+  current: { version: "1.4", effective: paymongoDate },
   earlier: [
+    { version: "1.3", effective: published },
     { version: "1.2", effective: published },
     { version: "1.1", effective: "November 2, 2026" },
     { version: "1.0", effective: "November 2, 2026" },
@@ -78,13 +109,17 @@ const termsOfSaleVersions: DocumentVersions = {
 };
 
 const warrantyVersions: DocumentVersions = {
-  current: { version: "1.1", effective: published },
-  earlier: [{ version: "1.0", effective: "November 2, 2026" }],
+  current: { version: "1.2", effective: paymongoDate },
+  earlier: [
+    { version: "1.1", effective: published },
+    { version: "1.0", effective: "November 2, 2026" },
+  ],
 };
 
 const privacyVersions: DocumentVersions = {
-  current: { version: "2.8", effective: tinGateDate },
+  current: { version: "2.9", effective: paymongoDate },
   earlier: [
+    { version: "2.8", effective: tinGateDate },
     { version: "2.7", effective: privacyV27Date },
     { version: "2.6", effective: privacyChatTabDate },
     { version: "2.5", effective: privacyGateDate },
@@ -98,8 +133,9 @@ const privacyVersions: DocumentVersions = {
 };
 
 const termsVersions: DocumentVersions = {
-  current: { version: "2.2", effective: tinGateDate },
+  current: { version: "2.3", effective: paymongoDate },
   earlier: [
+    { version: "2.2", effective: tinGateDate },
     { version: "2.1", effective: aiChatPublishDate },
     { version: "2.0", effective: "November 2, 2026" },
     { version: "1.0", effective: "July 1, 2026" },
@@ -107,8 +143,11 @@ const termsVersions: DocumentVersions = {
 };
 
 const legalVersions: DocumentVersions = {
-  current: { version: "2.0", effective: published },
-  earlier: [{ version: "1.0", effective: "June 30, 2026" }],
+  current: { version: "2.1", effective: paymongoDate },
+  earlier: [
+    { version: "2.0", effective: published },
+    { version: "1.0", effective: "June 30, 2026" },
+  ],
 };
 
 /** The version the current one replaces: earlier[0]. A document with
@@ -154,6 +193,11 @@ export const policiesPage: LegalPageModel = {
         [
           "[Terms of Sale](/terms-of-sale)",
           "Quotations, orders, delivery, payment, cancellations and returns",
+          `v${termsOfSaleVersions.current.version}`,
+        ],
+        [
+          "[Return, Refund, and Cancellation Policy](/refund-policy)",
+          "Cancellations, returns and refunds (part of the Terms of Sale)",
           `v${termsOfSaleVersions.current.version}`,
         ],
         [
@@ -261,7 +305,7 @@ export const privacyPage: LegalPageModel = {
             ],
             [
               "Transaction records",
-              "Delivery Receipts, Sales Invoices, Collection Receipts, payment records, warranty claims",
+              "Delivery Receipts, Sales Invoices, Collection Receipts, payment and PayMongo transaction reference records (HACIEN does not collect or store raw card numbers, CVVs, or e-wallet PINs), warranty claims",
               "Made by HACIEN for each order",
             ],
             [
@@ -430,6 +474,11 @@ export const privacyPage: LegalPageModel = {
               "Technical data such as IP address and browser details",
             ],
             [
+              "PayMongo Philippines, Inc. / PayMongo Payments, Inc.",
+              "To process online payments for confirmed orders (for example by payment link)",
+              "Payer name, email, mobile number, amount and order reference. Card and account details are entered on PayMongo's own page.",
+            ],
+            [
               "Anthropic (Anthropic PBC)",
               "To generate replies in the website chat",
               "The messages you type into the chat, the details you give during the conversation, and any extracted registered name, business address, and TIN from a BIR Form 2303 you optionally upload",
@@ -483,6 +532,11 @@ export const privacyPage: LegalPageModel = {
               "Anthropic",
               "AI chat replies",
               "Anthropic PBC, United States (and its cloud infrastructure providers)",
+            ],
+            [
+              "PayMongo (PayMongo Philippines, Inc. / PayMongo Payments, Inc.)",
+              "Online payment processing and refund reversals (BSP-regulated Operator of Payment Systems / EMI)",
+              "Philippines and PayMongo's PCI DSS Level 1 cloud infrastructure",
             ],
           ],
         },
@@ -643,7 +697,7 @@ export const termsPage: LegalPageModel = {
       blocks: [
         ul([
           "This website helps you learn about HACIEN and send inquiries and requests for quotation (RFQs).",
-          "Nothing on the website is a price, offer or promise. Prices and terms are only in our written quotation.",
+          "Prices shown on this website are indicative prices in Philippine pesos (PHP). Final price, availability, delivery fees, and payment terms are confirmed in our written quotation under our [Terms of Sale](/terms-of-sale).",
           "Buying from HACIEN is covered by our [Terms of Sale](/terms-of-sale).",
           "Please use the site honestly.",
           "The website chat is assisted by AI. Its answers are guidance only — prices and terms are only in our written quotation.",
@@ -659,13 +713,13 @@ export const termsPage: LegalPageModel = {
     {
       title: "2. What the website is for",
       blocks: [
-        p("You can read about our products and services, build an RFQ list, send inquiries, request quotations, track a request, and contact us. The website does not take orders or payments, and does not issue invoices or receipts."),
+        p("You can read about our products and services, view indicative PHP prices on our store, build an RFQ list, send inquiries, request quotations, track a request, and contact us. Sending an inquiry or request for quotation does not create an order, and no payment is taken when you submit a request. For a confirmed quotation or confirmed store order, HACIEN accepts one-time online payments in Philippine pesos (PHP) processed through our payment provider, PayMongo, under our [Terms of Sale](/terms-of-sale). HACIEN does not charge recurring or automatic payments. Website screens and PayMongo emails are payment confirmations only; HACIEN issues its own BIR-registered Sales Invoice, and a Collection Receipt when payment is received, as described in our Terms of Sale."),
       ],
     },
     {
       title: "3. Website information is for reference",
       blocks: [
-        p("Product pages, specifications, photos and brand names help you describe what you need. They do not mean an item is in stock or available at a certain price. We buy every item per order and keep no stock, so availability and prices are confirmed only in a written quotation. Brand names and logos belong to their owners."),
+        p("Product pages, indicative PHP prices, specifications, photos and brand names help you plan and describe what you need. Because we source every item per order and keep no office stock, final availability and final prices are confirmed in our written quotation. Brand names and logos belong to their owners."),
       ],
     },
     {
@@ -738,6 +792,22 @@ export const termsPage: LegalPageModel = {
     },
   ],
 };
+
+/** Terms of Sale section 11, the ONE source for both the section and the
+ *  Return, Refund, and Cancellation Policy page (/refund-policy, P-2). The
+ *  page renders these blocks unchanged, so the two can never drift. */
+export const cancellationsAndReturnsBlocks: LegalBlock[] = [
+  p("Because we order every item for you:"),
+  ul([
+    "**Before we place the supplier order:** you may cancel free of charge.",
+    "**After we place the supplier order:** the order can't be cancelled. If we agree to an exception in writing, you pay any fees the supplier charges us.",
+    "**Special-order or configured items, and activated software licences or subscriptions:** cannot be cancelled or returned.",
+  ]),
+  p(`**Refunds.** ${REFUND_TIMING_TEXT}`),
+  p("**Change of mind.** We order every item for you, so we don't accept returns or refunds just because you changed your mind, chose the wrong item, or no longer need it. This includes special-order or configured items and software licences once activated."),
+  p("**Defective, damaged or wrong items.** This does not affect your rights under Philippine law. If an item is defective, arrives damaged, is not what you ordered, or doesn't match its description or warranty, we will repair it, replace it, or refund you, as the law requires. If you are an individual buying for personal use, you may choose between those remedies where the Consumer Act (RA 7394) gives you that choice. You can bring a warranty claim to us with your receipt or warranty card, and we will pass it to the supplier for you. Hidden defects can be reported within the period the law allows (Civil Code: 6 months from delivery)."),
+  p("**Not covered:** damage caused by misuse, mishandling, or unauthorized repair."),
+];
 
 export const termsOfSalePage: LegalPageModel = {
   path: "/terms-of-sale",
@@ -817,7 +887,7 @@ export const termsOfSalePage: LegalPageModel = {
       title: "5. Prices and taxes",
       blocks: [
         ul([
-          "Prices are in **Philippine pesos (PHP)**, as stated on the quotation.",
+          "Prices are in **Philippine pesos (PHP)**, as shown on this website or stated on the quotation.",
           "HACIEN is a **non-VAT registered** business. Our prices and Sales Invoices do not include VAT.",
           '**Withholding tax:** if you are required by Philippine tax law to withhold creditable tax on payments to HACIEN (such as expanded withholding tax, or creditable percentage tax for government agencies), please notify us before paying so we can reflect the deduction on the "Less: Withholding Tax" line of our Sales Invoice, and provide BIR Form 2307 upon payment (or within 20 days after the quarter ends). Any amount withheld without a valid BIR Form 2307 remains payable.',
           "**Delivery fee:** quoted separately on the quotation.",
@@ -842,7 +912,7 @@ export const termsOfSalePage: LegalPageModel = {
           },
           "**Delivery Receipt (DR):** every delivery comes with our BIR-accredited Delivery Receipt. The receiver writes their printed name, signature, and the date, and adds a company stamp if available.",
           "**What signing the DR means:** the signed DR confirms the **number of boxes** and their **visible outside condition** only. It does not confirm what is inside the boxes. Please note any missing boxes or visible damage on the DR before signing.",
-          "**Reporting problems after delivery:** report missing, wrong or damaged contents within **3 days** of delivery. Report **visible physical damage within 24 hours**. Report by email (sales@haciensolutions.com) or Viber, with your DR number and photos.",
+          REPORTING_WINDOWS_TEXT,
           "**Acceptance:** the box count is accepted when the DR is signed. The goods are fully accepted when the 3-day report period ends with no report. **This does not affect your legal rights for hidden defects** (Civil Code: up to 6 months from delivery), or your rights for online orders under the Internet Transactions Act (RA 11967).",
         ]),
       ],
@@ -867,9 +937,10 @@ export const termsOfSalePage: LegalPageModel = {
           "**Payment terms:** payment timing, deposit (if any), and method are stated in your quotation and govern your order.",
           "**Pre-order payment conditions:** where your quotation requires full or partial payment before procurement (such as for software licenses or special-order items), we place the supplier order only after that payment is received and cleared.",
           "**Credit terms:** credit terms (such as Net 30) apply only to approved corporate and government accounts, and only when expressly stated in your quotation.",
-          "**Payment destination and check clearing:** payment is credited to your order only when received in the HACIEN account printed on your quotation (or, where your quotation states cash on delivery, by our authorized delivery representative against an official HACIEN Sales Invoice or Collection Receipt). Checks are credited only after clearing.",
-          "**Payment methods:** bank transfer, check, or cash.",
-          "**Where to pay:** only to the payee name and bank account printed on your HACIEN quotation or Delivery Details sheet. Checks are payable to **HACIEN INFORMATION TECHNOLOGY SOLUTIONS**.",
+          "**Payment destination and clearing:** payment is credited to your order only when received in the HACIEN bank account printed on your quotation, settled through an official HACIEN online payment link or online checkout processed by PayMongo, or (where your quotation expressly states cash on delivery) received by our authorized delivery representative against an official HACIEN Sales Invoice or Collection Receipt. Checks are credited only after clearing.",
+          "**Payment methods:** online payment in Philippine pesos (PHP) through PayMongo (by payment link or online checkout), bank transfer, check, or cash.",
+          `**One-time payments only:** ${ONE_TIME_PAYMENTS_CLAUSE}`,
+          "**Where to pay:** only to the payee name (**HACIEN INFORMATION TECHNOLOGY SOLUTIONS**) and bank account printed on your HACIEN quotation or Delivery Details sheet, or through an official PayMongo payment link or checkout issued by HACIEN. Checks are payable to **HACIEN INFORMATION TECHNOLOGY SOLUTIONS**.",
           "**HACIEN will never change its bank details by email or chat alone.** If anyone asks you to pay a different account, call or email us at sales@haciensolutions.com before paying.",
         ]),
       ],
@@ -895,16 +966,7 @@ export const termsOfSalePage: LegalPageModel = {
     {
       title: "11. Cancellations, changes and returns",
       blocks: [
-        p("Because we order every item for you:"),
-        ul([
-          "**Before we place the supplier order:** you may cancel free of charge.",
-          "**After we place the supplier order:** the order can't be cancelled. If we agree to an exception in writing, you pay any fees the supplier charges us.",
-          "**Special-order or configured items, and activated software licences or subscriptions:** cannot be cancelled or returned.",
-          "**Refunds, when due:** by bank transfer or check, within **15 business days**.",
-        ]),
-        p("**Change of mind.** We order every item for you, so we don't accept returns or refunds just because you changed your mind, chose the wrong item, or no longer need it. This includes special-order or configured items and software licences once activated."),
-        p("**Defective, damaged or wrong items.** This does not affect your rights under Philippine law. If an item is defective, arrives damaged, is not what you ordered, or doesn't match its description or warranty, we will repair it, replace it, or refund you, as the law requires. If you are an individual buying for personal use, you may choose between those remedies where the Consumer Act (RA 7394) gives you that choice. You can bring a warranty claim to us with your receipt or warranty card, and we will pass it to the supplier for you. Hidden defects can be reported within the period the law allows (Civil Code: 6 months from delivery)."),
-        p("**Not covered:** damage caused by misuse, mishandling, or unauthorized repair."),
+        ...cancellationsAndReturnsBlocks,
       ],
     },
     {
@@ -1027,9 +1089,9 @@ export const warrantyPage: LegalPageModel = {
       ],
     },
     {
-      title: "6. Software licences and subscriptions",
+      title: "6. Annual software licences",
       blocks: [
-        p("Software and cloud subscriptions follow the publisher's licence terms. Once a licence is activated, we can't take it back for change of mind. If a key is faulty or doesn't work, we will fix or replace it."),
+        p("1-year annual software licences (one-time payment, manual renewal) and perpetual software licences, when supplied under a confirmed quotation, follow the publisher's licence terms. HACIEN does not offer recurring subscriptions or automatic billing. Once a licence is activated, we can't take it back for change of mind. If a licence key is faulty, wrong, or doesn't work, we will fix, replace, or refund it as the law requires."),
       ],
     },
   ],
@@ -1057,7 +1119,7 @@ export const legalPage: LegalPageModel = {
           kind: "pairs",
           rows: [
             ["Business name", "HACIEN INFORMATION TECHNOLOGY SOLUTIONS"],
-            ["Type of business", "Sole proprietorship, registered with the DTI"],
+            ["Type of business", "DTI-registered sole proprietorship (DTI Business Name No. 8278010)"],
             [
               "Office address",
               "Unit D, 6th Floor, Suntree Tower, 13 Meralco Avenue, Ortigas Center, San Antonio, City of Pasig, Metro Manila, Philippines 1605",
@@ -1105,8 +1167,47 @@ export const legalPage: LegalPageModel = {
     {
       title: "Our policies",
       blocks: [
-        p("[Terms of Sale](/terms-of-sale) · [Warranty and Returns](/warranty) · [Privacy Policy](/privacy) · [Website Terms of Use](/terms) · [All policies](/policies)"),
+        p("[Terms of Sale](/terms-of-sale) · [Return, Refund, and Cancellation Policy](/refund-policy) · [Warranty and Returns](/warranty) · [Privacy Policy](/privacy) · [Website Terms of Use](/terms) · [All policies](/policies)"),
       ],
+    },
+  ],
+};
+
+/** The Return, Refund, and Cancellation Policy (P-2): Terms of Sale
+ *  section 11 on its own page. Its cancellation, return and refund text
+ *  is the shared `cancellationsAndReturnsBlocks`, the reporting windows
+ *  are section 6's own words, and the payments line is the section 8
+ *  clause, so nothing here can drift from the Terms of Sale. It is not
+ *  a separate versioned document: it carries the Terms of Sale version. */
+export const refundPolicyPage: LegalPageModel = {
+  path: "/refund-policy",
+  eyebrow: "Terms of Sale",
+  title: "Return, Refund, and Cancellation Policy",
+  description:
+    "How cancellations, returns and refunds work for HACIEN orders. Part of our Terms of Sale.",
+  versionLine: `Part of the Terms of Sale, version ${termsOfSaleVersions.current.version} · Effective ${termsOfSaleVersions.current.effective}`,
+  historyLink: true,
+  showContents: false,
+  meta: [
+    { label: "Part of", value: `Terms of Sale v${termsOfSaleVersions.current.version}` },
+    { label: "Effective", value: termsOfSaleVersions.current.effective },
+  ],
+  intro: [
+    p("This policy covers cancellations, returns and refunds. For manufacturer or supplier warranty claims, see [Warranty and Returns](/warranty)."),
+    p(`It is section 11 of our [Terms of Sale](/terms-of-sale#11-cancellations-changes-and-returns), version ${termsOfSaleVersions.current.version}, shown on its own page.`),
+  ],
+  sections: [
+    {
+      title: "Cancellations, changes and returns",
+      blocks: cancellationsAndReturnsBlocks,
+    },
+    {
+      title: "Reporting problems after delivery",
+      blocks: [p(REPORTING_WINDOWS_STANDALONE_TEXT)],
+    },
+    {
+      title: "Payments",
+      blocks: [p(ONE_TIME_PAYMENTS_CLAUSE)],
     },
   ],
 };
@@ -1129,6 +1230,11 @@ export const policyHistoryPage: LegalPageModel = {
       headers: ["Policy", "Version", "Effective"],
       rows: [
         ["[Terms of Sale](/terms-of-sale)", `v${termsOfSaleVersions.current.version}`, termsOfSaleVersions.current.effective],
+        [
+          "[Return, Refund, and Cancellation Policy](/refund-policy)",
+          `Terms of Sale v${termsOfSaleVersions.current.version}`,
+          termsOfSaleVersions.current.effective,
+        ],
         ["[Warranty and Returns](/warranty)", `v${warrantyVersions.current.version}`, warrantyVersions.current.effective],
         ["[Privacy Policy](/privacy)", `v${privacyVersions.current.version}`, privacyVersions.current.effective],
         ["[Website Terms of Use](/terms)", `v${termsVersions.current.version}`, termsVersions.current.effective],
@@ -1164,9 +1270,21 @@ export const policyHistoryPage: LegalPageModel = {
         ul([
           "Terms of Sale v1.3: Payment terms are stated in each quotation and govern the order; no single default payment schedule applies to all orders. Withholding tax wording updated for creditable tax required by Philippine tax law, shown on the 'Less: Withholding Tax' line against BIR Form 2307.",
         ]),
+        p("**Terms of Sale: changes from v1.3**"),
+        ul([
+          "Terms of Sale v1.4: confirmed orders can be paid online in Philippine pesos (PHP) through PayMongo, as well as by bank transfer, check or cash (section 8); HACIEN accepts one-time payments only, with no recurring or automatic payments and no auto-renewal (section 8); prices are in PHP as shown on the website or stated on the quotation (section 5); refunds approved under section 11 are issued within 15 business days of approval, and PayMongo payments are refunded to the original payment method where it allows. Section 11 is also published on its own page as the [Return, Refund, and Cancellation Policy](/refund-policy).",
+        ]),
         p("**Warranty and Returns: changes from v1.0**"),
         ul([
           "Warranty and Returns v1.1: warranty drop-offs at our Suntree Tower office are by prior appointment (Monday to Friday, 9:00 AM – 6:00 PM PHT, excluding holidays).",
+        ]),
+        p("**Warranty and Returns: changes from v1.1**"),
+        ul([
+          "Warranty and Returns v1.2: section 6 renamed from 'Software licences and subscriptions' to 'Annual software licences', clarifying one-time payment and manual renewal with no recurring subscriptions or automatic billing, and confirming statutory remedies for faulty or wrong licence keys.",
+        ]),
+        p("**Privacy Policy: Changes from v2.8**"),
+        ul([
+          "Privacy Policy v2.9: PayMongo (PayMongo Philippines, Inc. / PayMongo Payments, Inc.) added to section 7 as the processor of online payments for confirmed orders.",
         ]),
         p("**Privacy Policy: Changes from v2.7**"),
         ul([
@@ -1187,6 +1305,14 @@ export const policyHistoryPage: LegalPageModel = {
         p("**Privacy Policy: Changes from v2.3**"),
         ul([
           "Added the AI-assisted website chat: chat messages are collected, and Anthropic (Anthropic PBC) is named as the service that generates chat replies, processing in the United States. Under Anthropic's commercial API terms, chat messages are not used to train AI models, and Anthropic keeps API inputs and outputs for up to 30 days for safety and abuse monitoring. We do not keep chat transcripts. Added the legal basis for chat processing, and a note that the assistant makes no decisions — a person reviews every submitted request.",
+        ]),
+        p("**Website Terms of Use: Changes from v2.2**"),
+        ul([
+          "Website Terms of Use v2.3: section 2 now says confirmed orders can be paid online in Philippine pesos (PHP) through PayMongo, or by bank transfer, check or cash, and that HACIEN issues its own BIR-registered Sales Invoice and Collection Receipt; the summary now says website prices are in PHP and final price and availability are confirmed in the written quotation.",
+        ]),
+        p("**Business and Legal Information: Changes from v2.0**"),
+        ul([
+          "Business and Legal Information v2.1: the type of business now reads \"DTI-registered sole proprietorship (DTI Business Name No. 8278010)\"; the Return, Refund, and Cancellation Policy is added to the policy links.",
         ]),
         p("**Website Terms of Use: Changes from v2.1**"),
         ul([
@@ -1226,5 +1352,6 @@ export const legalPages = [
   termsOfSalePage,
   warrantyPage,
   legalPage,
+  refundPolicyPage,
   policyHistoryPage,
 ] as const;

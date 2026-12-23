@@ -10,7 +10,7 @@
         },
         {
           "question": "Does the website confirm final pricing or stock?",
-          "answer": "No. Website product pages are planning and intake surfaces. Final pricing, availability, warranty, lead time, and delivery terms require verified supplier input."
+          "answer": "Prices shown on our store are indicative prices in Philippine pesos (PHP). Because every item is sourced per confirmed order, availability and the final price are confirmed in your written quotation."
         },
         {
           "question": "Can formal specifications be reviewed?",
@@ -23,11 +23,11 @@
       "items": [
         {
           "question": "Does HACIEN collect online payment on this website?",
-          "answer": "No live checkout or online payment collection is claimed by the public website. Manual payment and order-intent surfaces are review-only unless separately confirmed through approved business records."
+          "answer": "Yes. For a confirmed quotation or a store order, customers can pay online in Philippine pesos (PHP) through PayMongo (for example by payment link), or by bank transfer, check or cash. Sending an inquiry or request for quotation does not create an order, and no payment is taken just for sending a request. All payments are one-time; HACIEN does not charge recurring or automatic payments."
         },
         {
           "question": "Does the website issue invoices, official receipts, or tax documents?",
-          "answer": "No. The public website does not issue official invoices, official receipts, tax documents, payment confirmations, or collection approvals."
+          "answer": "The website and PayMongo payment confirmations are not official invoices or receipts. HACIEN issues its own BIR-registered Sales Invoice, and a Collection Receipt when payment is received."
         },
         {
           "question": "When is payment due?",
@@ -44,7 +44,7 @@
         },
         {
           "question": "Are warranty or returns guaranteed from website content?",
-          "answer": "No. Warranty, returns, replacement, and support terms depend on verified supplier terms and the final accepted quotation or business record."
+          "answer": "HACIEN does not give its own warranty. Your product has the brand's or distributor's warranty, and HACIEN handles the claim for you. Returns, refunds and cancellations follow the Return, Refund, and Cancellation Policy. See the Warranty and Returns page and the Terms of Sale for the full terms."
         }
       ]
     },

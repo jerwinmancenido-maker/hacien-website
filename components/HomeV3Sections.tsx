@@ -22,7 +22,7 @@ import {
   VA_WRAP,
 } from "@/lib/variant-a";
 import { categories } from "@/data/products";
-import { solutions } from "@/data/solutions";
+import { visibleSolutions } from "@/data/solutions";
 import { getHomepageContent } from "@/lib/cms/content";
 
 const homepageContent = getHomepageContent();
@@ -115,7 +115,7 @@ export function SolutionsV3() {
           description={homepageContent.solutionsPreview.description}
         />
         <StaggerContainer className="mt-6 grid gap-3 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
-          {solutions.slice(0, 6).map((solution, index) => (
+          {visibleSolutions().slice(0, 6).map((solution, index) => (
             <Link key={solution.slug} href={`/solutions/${solution.slug}`} className={`group block ${index > 2 ? "hidden md:block" : ""}`}>
               <AnimatedCard className="surface lift h-full overflow-hidden rounded">
                 <div className="relative h-28 overflow-hidden border-b border-slate-200 bg-slate-950 p-4 sm:h-40 sm:p-5">

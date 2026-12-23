@@ -435,10 +435,10 @@ const rawProducts: RawProduct[] = [
     shortDescription: "Productivity and collaboration license sourcing for business and institutional users.",
     longDescription:
       "A productivity license requirement profile for organizations reviewing user counts, license terms, admin setup, renewals, and channel availability before procurement.",
-    specs: ["User-based licensing", "Annual or monthly options", "Admin setup guidance", "Renewal tracking"],
+    specs: ["User-based licensing", "Annual term options", "Admin setup guidance", "Renewal tracking"],
     technicalSpecs: [
       { label: "License model", value: "User-based licensing" },
-      { label: "Term options", value: "Annual or monthly options depending on vendor program" },
+      { label: "Term options", value: "Term options depending on vendor program" },
       { label: "Administration", value: "Admin setup guidance can be included" },
       { label: "Renewal planning", value: "Renewal tracking and user count review" },
     ],

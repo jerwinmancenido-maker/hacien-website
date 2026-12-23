@@ -19,13 +19,13 @@ export default function CompliancePage() {
   return (
     <DocumentPageShell eyebrow="" title="Government Compliance" description={registrationSentence} meta={[]} plain>
       <div className="w-fit max-w-full justify-self-start border border-grey-200 bg-white p-2">
-        {/* Official BIR seal. Scale only; the file is served unaltered. */}
+        {/* Official BIR seal, resized to 960x344 (Stage 1, 9.4b); its QR payload is unchanged. */}
         {/* eslint-disable-next-line @next/next/no-img-element -- BIR RMC No. 38-2026 requires the seal unaltered; next/image recompresses it */}
         <img
           src="/brand/bir-registration-badge.png"
           alt={birBadgeAlt()}
-          width={1626}
-          height={582}
+          width={960}
+          height={344}
           className="block h-auto w-[480px] max-w-full"
           decoding="async"
         />
