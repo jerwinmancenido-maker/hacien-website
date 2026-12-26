@@ -18,7 +18,7 @@ import { renderDocumentTitle } from "@/lib/seo/document-title";
 
 /** Effective date of the Stage 1 PayMongo update (ToU v2.3, ToS v1.4,
  *  Privacy v2.9, Legal v2.1); moves with the release. */
-const PAYMONGO_DATE = "December 29, 2026";
+const PAYMONGO_DATE = "December 26, 2026";
 
 const analyticsBlockPhrases = [
   "PENDING ANALYTICS",
