@@ -37,7 +37,7 @@ const tinGateDate = "November 23, 2026";
  *  Information v2.1. Only those four documents changed, so they carry
  *  their own date like the v2.4 update. Set at publish: if the release
  *  ships on another day, this date moves with it. */
-const paymongoDate = "December 29, 2026";
+const paymongoDate = "December 26, 2026";
 
 /** The one-time payments clause (P-3), stated once and used by the Terms
  *  of Sale (section 8) and the Return, Refund, and Cancellation Policy. */
