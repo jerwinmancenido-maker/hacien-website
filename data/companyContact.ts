@@ -22,16 +22,11 @@ export const supplyException =
 export const supplyLead =
   "IT & Office Technology. Tools, Hardware Materials & General Merchandise.";
 
-/** One brand in the carried list. `logo` is a file under public/brand/logos/;
- *  brands without one render as a styled wordmark (`display`/`sub`/`color`/
- *  `spacing` follow the approved brands mock). */
+/** One brand in the list of brands HACIEN can source. Brands render as
+ *  plain text names only (Stage 1, P-4e): no maker logos, no maker colours
+ *  or lettering. */
 export type CarriedBrand = {
   name: string;
-  logo?: string;
-  display?: string;
-  sub?: string;
-  color?: string;
-  spacing?: string;
 };
 
 export type BrandCategory = {
@@ -50,78 +45,78 @@ export const brandCategories: readonly BrandCategory[] = [
     name: "Laptops, Desktops & Mobile",
     description: "Business notebooks, desktops, tablets and phones.",
     brands: [
-      { name: "Dell", logo: "dell.svg" },
-      { name: "HP", logo: "hp.svg" },
-      { name: "Lenovo", logo: "lenovo.svg" },
-      { name: "Apple", logo: "apple.svg" },
-      { name: "Asus", logo: "asus.svg" },
-      { name: "Acer", logo: "acer.svg" },
-      { name: "Microsoft", color: "#5B5FC7" },
-      { name: "Samsung", display: "SAMSUNG", color: "#1428A0", spacing: "0.18em" },
-      { name: "Huawei", display: "HUAWEI", color: "#CF0A2C" },
-      { name: "Xiaomi", color: "#FF6900" },
-      { name: "Oppo", display: "OPPO", color: "#00693C", spacing: "0.14em" },
-      { name: "Nokia", display: "NOKIA", color: "#005AFF", spacing: "0.14em" },
+      { name: "Dell" },
+      { name: "HP" },
+      { name: "Lenovo" },
+      { name: "Apple" },
+      { name: "Asus" },
+      { name: "Acer" },
+      { name: "Microsoft" },
+      { name: "Samsung" },
+      { name: "Huawei" },
+      { name: "Xiaomi" },
+      { name: "Oppo" },
+      { name: "Nokia" },
     ],
   },
   {
     name: "Printing, Displays & Collaboration",
     description: "Printers, scanners, monitors, POS and meeting rooms.",
     brands: [
-      { name: "Canon", logo: "canon.svg" },
-      { name: "Epson", logo: "epson.svg" },
-      { name: "Brother", display: "brother" },
-      { name: "Fujifilm", display: "FUJIFILM", color: "#111111" },
-      { name: "HP", logo: "hp.svg" },
-      { name: "Kodak Alaris", color: "#E31837" },
-      { name: "Honeywell", color: "#EE3124" },
-      { name: "Zebra", display: "ZEBRA", color: "#111111" },
-      { name: "Toshiba", display: "TOSHIBA", color: "#FF0000", spacing: "0.1em" },
-      { name: "LG", color: "#A50034" },
-      { name: "Samsung", display: "SAMSUNG", color: "#1428A0", spacing: "0.18em" },
-      { name: "TCL", color: "#E60012" },
-      { name: "Panasonic", color: "#004B8D" },
-      { name: "Zoom", display: "zoom", color: "#2D8CFF" },
-      { name: "Avaya", display: "AVAYA", color: "#CC0000", spacing: "0.1em" },
+      { name: "Canon" },
+      { name: "Epson" },
+      { name: "Brother" },
+      { name: "Fujifilm" },
+      { name: "HP" },
+      { name: "Kodak Alaris" },
+      { name: "Honeywell" },
+      { name: "Zebra" },
+      { name: "Toshiba" },
+      { name: "LG" },
+      { name: "Samsung" },
+      { name: "TCL" },
+      { name: "Panasonic" },
+      { name: "Zoom" },
+      { name: "Avaya" },
     ],
   },
   {
     name: "Servers & Storage",
     description: "Compute, GPU, hyperconverged and enterprise storage.",
     brands: [
-      { name: "Dell", logo: "dell.svg" },
-      { name: "Hewlett Packard Enterprise", display: "Hewlett Packard", sub: "ENTERPRISE", color: "#01A982" },
-      { name: "Lenovo", logo: "lenovo.svg" },
-      { name: "NVIDIA", color: "#76B900" },
-      { name: "IBM", color: "#0530AD", spacing: "0.22em" },
-      { name: "Hitachi", display: "HITACHI", color: "#111111", spacing: "0.08em" },
-      { name: "NetApp", color: "#0067C5" },
-      { name: "Nutanix", display: "NUTANIX", color: "#02468F" },
-      { name: "Synology", color: "#111111" },
-      { name: "QNAP", color: "#001489" },
-      { name: "Seagate", display: "SEAGATE", color: "#00693C" },
-      { name: "VAST Data", display: "VAST", sub: "DATA", color: "#111111" },
+      { name: "Dell" },
+      { name: "Hewlett Packard Enterprise" },
+      { name: "Lenovo" },
+      { name: "NVIDIA" },
+      { name: "IBM" },
+      { name: "Hitachi" },
+      { name: "NetApp" },
+      { name: "Nutanix" },
+      { name: "Synology" },
+      { name: "QNAP" },
+      { name: "Seagate" },
+      { name: "VAST Data" },
     ],
   },
   {
     name: "Networking & Power",
     description: "Switching, wireless, cabling and UPS.",
     brands: [
-      { name: "Cisco", logo: "cisco.svg" },
-      { name: "Cisco Meraki", color: "#67A644" },
-      { name: "Juniper Networks", display: "JUNIPER", sub: "NETWORKS", color: "#111111" },
-      { name: "HPE Aruba Networking", display: "HPE Aruba", sub: "NETWORKING", color: "#FF8300" },
-      { name: "Arista", display: "ARISTA", color: "#C8102E", spacing: "0.1em" },
-      { name: "Allied Telesis", color: "#C8102E" },
-      { name: "D-Link", color: "#00629B" },
-      { name: "Riverbed", display: "riverbed", color: "#E87722" },
-      { name: "Panduit", display: "PANDUIT", color: "#111111", spacing: "0.05em" },
-      { name: "APC", logo: "apc.svg" },
-      { name: "Eaton", display: "EATON", color: "#005EB8", spacing: "0.08em" },
-      { name: "Vertiv", display: "VERTIV", color: "#111111" },
-      { name: "Ubiquiti", logo: "ubiquiti.svg" },
-      { name: "TP-Link", logo: "tplink.svg" },
-      { name: "MikroTik", logo: "mikrotik.svg" },
+      { name: "Cisco" },
+      { name: "Cisco Meraki" },
+      { name: "Juniper Networks" },
+      { name: "HPE Aruba Networking" },
+      { name: "Arista" },
+      { name: "Allied Telesis" },
+      { name: "D-Link" },
+      { name: "Riverbed" },
+      { name: "Panduit" },
+      { name: "APC" },
+      { name: "Eaton" },
+      { name: "Vertiv" },
+      { name: "Ubiquiti" },
+      { name: "TP-Link" },
+      { name: "MikroTik" },
       { name: "CyberPower" },
     ],
   },
@@ -129,34 +124,34 @@ export const brandCategories: readonly BrandCategory[] = [
     name: "Security & Data Protection",
     description: "Firewalls, endpoint, surveillance and backup.",
     brands: [
-      { name: "Fortinet", display: "FORTINET", color: "#EE3124", spacing: "0.06em" },
-      { name: "Kaspersky", display: "kaspersky", color: "#006D5C" },
-      { name: "Tenable", display: "tenable", color: "#00A5B5" },
-      { name: "Akamai", color: "#ED1C24" },
-      { name: "Dahua", logo: "dahua.svg" },
-      { name: "Hikvision", logo: "hikvision.svg" },
-      { name: "Veeam", display: "VEEAM", color: "#00B336" },
-      { name: "Rubrik", display: "rubrik", color: "#0B7285" },
-      { name: "Cohesity", display: "COHESITY", color: "#111111" },
-      { name: "Commvault", display: "COMMVAULT", color: "#E31837" },
+      { name: "Fortinet" },
+      { name: "Kaspersky" },
+      { name: "Tenable" },
+      { name: "Akamai" },
+      { name: "Dahua" },
+      { name: "Hikvision" },
+      { name: "Veeam" },
+      { name: "Rubrik" },
+      { name: "Cohesity" },
+      { name: "Commvault" },
     ],
   },
   {
     name: "Software & Cloud",
     description: "Productivity, enterprise and cloud platforms.",
     brands: [
-      { name: "Microsoft", color: "#5B5FC7" },
-      { name: "Google Cloud", color: "#4285F4" },
-      { name: "Amazon Web Services", display: "aws", color: "#232F3E" },
-      { name: "Alibaba Cloud", color: "#FF6A00" },
-      { name: "Oracle", display: "ORACLE", color: "#C74634", spacing: "0.16em" },
-      { name: "SAP", color: "#0A6ED1" },
-      { name: "Red Hat", color: "#EE0000" },
-      { name: "VMware", sub: "BY BROADCOM", color: "#607078" },
-      { name: "Adobe", color: "#EB1000" },
-      { name: "Autodesk", display: "AUTODESK", color: "#0696D7" },
-      { name: "Docusign", display: "docusign", color: "#4C00FF" },
-      { name: "OpenText", display: "opentext", color: "#111111" },
+      { name: "Microsoft" },
+      { name: "Google Cloud" },
+      { name: "Amazon Web Services" },
+      { name: "Alibaba Cloud" },
+      { name: "Oracle" },
+      { name: "SAP" },
+      { name: "Red Hat" },
+      { name: "VMware" },
+      { name: "Adobe" },
+      { name: "Autodesk" },
+      { name: "Docusign" },
+      { name: "OpenText" },
     ],
   },
 ];
@@ -199,9 +194,14 @@ export const featuredBrandNames = [
  *  list is never rendered as a paragraph. */
 export const brandsSummaryLine = "more than 70 leading brands";
 
+/** The reseller disclaimer (Stage 1, P-4e), word for word: shown wherever
+ *  the brand list is shown. */
+export const resellerDisclaimer =
+  "HACIEN is an independent reseller and is not an authorized dealer or distributor of these brands unless stated. Items are sourced per order through local Philippine distributors and suppliers.";
+
 export const brandPhrases = [
   "leading industrial tool and hardware brands upon client specification",
-  "sourced through authorized channels",
+  "sourced per order through local Philippine distributors and suppliers",
 ] as const;
 
 export const brandsLine = [...carriedBrands, ...brandPhrases].join(", ");

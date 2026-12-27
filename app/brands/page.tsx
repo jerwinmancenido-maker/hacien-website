@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandGrid } from "@/components/BrandsSection";
-import { brandCategories } from "@/data/companyContact";
+import { brandCategories, resellerDisclaimer } from "@/data/companyContact";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
 import { JsonLd } from "@/components/JsonLd";
 import { itemListJsonLd } from "@/lib/seo/json-ld";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Brands we carry",
+  title: "Brands we can source",
   description:
-    "More than 70 brands across computing, networking, security, printing, power and software — Every item is genuine, covered by the official brand warranty, and sourced per order by our team.",
+    "More than 70 brands across computing, networking, security, printing, power and software, sourced per order by our team. HACIEN is an independent reseller and is not an authorized dealer or distributor of these brands unless stated.",
   path: "/brands",
 });
 
@@ -26,12 +26,13 @@ export default function BrandsPage() {
       <section className="bg-ink px-4 py-[42px] text-white sm:px-6 lg:px-8">
         <div className="mx-auto max-w-[1180px]">
           <h1 className="text-[32px] font-extrabold leading-[1.12] tracking-[-0.01em] max-sm:text-[27px]">
-            Brands we carry
+            Brands we can source
           </h1>
           <p className="mt-3 max-w-[760px] text-[15.5px] leading-[1.5] text-[#D6D6D6]">
             More than 70 brands across computing, networking, security, printing, power and software —
-            Every item is genuine, covered by the official brand warranty, and sourced per order by our team.
+            Every item is genuine, covered by the brand&apos;s or distributor&apos;s warranty, and sourced per order by our team.
           </p>
+          <p className="mt-3 max-w-[760px] text-[15.5px] leading-[1.5] text-[#D6D6D6]">{resellerDisclaimer}</p>
         </div>
       </section>
 

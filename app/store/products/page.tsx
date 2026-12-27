@@ -12,7 +12,7 @@ import { buildShelfListingSpec } from "@/lib/store/specs/store";
 export const metadata: Metadata = buildPageMetadata({
   title: "Store Products",
   description:
-    "Products on the HACIEN store shelf: firm selling prices where a price is committed, indicative prices labelled as a guide, everything sourced per order.",
+    "Products on the HACIEN store shelf: indicative prices labelled as a guide, everything sourced per order.",
   path: "/store/products",
 });
 

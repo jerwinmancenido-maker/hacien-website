@@ -2,6 +2,7 @@ import Link from "next/link";
 import { buyingSteps } from "@/components/BuyingTimeline";
 import {
   brandCategories,
+  resellerDisclaimer,
   deliveryClauses,
   featuredBrandNames,
   replyTime,
@@ -70,7 +71,7 @@ export function HomeBrandsSection() {
     <section className={VA_SECTION}>
       <div className={VA_WRAP}>
         <div className="max-w-[760px]">
-          <h2 className={VA_H2}>Brands we carry</h2>
+          <h2 className={VA_H2}>Brands we can source</h2>
           <p className={`${VA_LEAD} mt-2.5`}>
             Technology, office and business products from the names you know — more than 70
             brands, sourced per order and quoted by our team.
@@ -82,37 +83,18 @@ export function HomeBrandsSection() {
               key={brand.name}
               className="flex h-[58px] min-w-0 items-center justify-center overflow-hidden rounded-[14px] bg-[#F5F5F5] p-2 min-[561px]:h-16 min-[561px]:rounded-2xl min-[561px]:p-[10px]"
             >
-              {brand.logo ? (
-                // eslint-disable-next-line @next/next/no-img-element -- brand logo SVGs stay vector; next/image rasterizes them
-                <img
-                  src={`/brand/logos/${brand.logo}`}
-                  alt={brand.name}
-                  className="max-h-[21px] w-auto max-w-[80%] min-[561px]:max-h-[26px]"
-                  loading="lazy"
-                  decoding="async"
-                />
-              ) : (
-                <div
-                  className="text-center text-[13.5px] leading-[1.1] font-bold tracking-[0.01em] text-[#0A0A0A] min-[561px]:text-[16.5px]"
-                  style={{
-                    color: brand.color,
-                    letterSpacing: brand.spacing,
-                  }}
-                >
-                  {brand.display ?? brand.name}
-                  {brand.sub ? (
-                    <small className="mt-[2px] block text-[8.5px] font-semibold tracking-[0.14em] text-[#525252] min-[561px]:text-[10.5px]">
-                      {brand.sub}
-                    </small>
-                  ) : null}
-                </div>
-              )}
+              <div className="text-center text-[13.5px] leading-[1.1] font-bold tracking-[0.01em] text-[#0A0A0A] min-[561px]:text-[16.5px]">
+                {brand.name}
+              </div>
             </div>
           ))}
         </div>
         <p className="mt-[22px] max-w-[820px] text-[14.5px] leading-[1.55] text-[#C3C8D2]">
-          Every item is genuine, covered by the official brand warranty, and sourced per order
-          by our team.
+          Every item is genuine, covered by the brand&apos;s or distributor&apos;s warranty, and
+          sourced per order by our team.
+        </p>
+        <p className="mt-2.5 max-w-[820px] text-[14.5px] leading-[1.55] text-[#C3C8D2]">
+          {resellerDisclaimer}
         </p>
         <div className="mt-[18px]">
           <Link href="/brands" className={VA_BTN_PRIMARY_52}>

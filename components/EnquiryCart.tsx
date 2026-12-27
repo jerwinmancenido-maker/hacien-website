@@ -46,10 +46,15 @@ import { INQUIRY_EMAIL_PATTERN } from "@/lib/validation/inquiry";
 
 const SHELF_LABELS: Record<StoreShelf, string> = {
   products: "Products",
-  subscriptions: "Subscriptions",
+  subscriptions: "Software licences",
 };
 
-const SHELVES = Object.keys(SHELF_LABELS) as StoreShelf[];
+// While the second shelf is off (P-4d) the list has one shelf: no shelf
+// tabs render, and the second shelf is never named or linked. The flag
+// is server-side only (HACIEN_ANNUAL_LICENCES_SHELF), so the page passes
+// its value in; a missing prop means off.
+const ALL_SHELVES: StoreShelf[] = ["products", "subscriptions"];
+const PRODUCTS_ONLY: StoreShelf[] = ["products"];
 
 type SubmitState =
   | { kind: "idle" }
@@ -60,10 +65,17 @@ type SubmitState =
 const inputClass = "focus-ring w-full rounded border border-grey-200 px-3 py-2";
 const labelClass = "block text-sm font-semibold text-grey-700 mb-1";
 
-export function EnquiryCart({ turnstileSiteKey }: { turnstileSiteKey: string }) {
+export function EnquiryCart({
+  turnstileSiteKey,
+  licencesShelfEnabled = false,
+}: {
+  turnstileSiteKey: string;
+  licencesShelfEnabled?: boolean;
+}) {
+  const SHELVES = licencesShelfEnabled ? ALL_SHELVES : PRODUCTS_ONLY;
   const { resolved, removeLines } = useEnquiryList();
   const [activeShelf, setActiveShelf] = useState<StoreShelf>(() =>
-    resolved.products.length > 0 || resolved.subscriptions.length === 0
+    !licencesShelfEnabled || resolved.products.length > 0 || resolved.subscriptions.length === 0
       ? "products"
       : "subscriptions",
   );
@@ -88,7 +100,7 @@ export function EnquiryCart({ turnstileSiteKey }: { turnstileSiteKey: string }) 
   const readyLines = lines.filter((line) => line.state === "ready");
   const staleCount = lines.length - readyLines.length;
   const otherShelf: StoreShelf = activeShelf === "products" ? "subscriptions" : "products";
-  const otherCount = resolved[otherShelf].length;
+  const otherCount = licencesShelfEnabled ? resolved[otherShelf].length : 0;
 
   const setField =
     (field: keyof typeof contact) =>
@@ -189,6 +201,7 @@ export function EnquiryCart({ turnstileSiteKey }: { turnstileSiteKey: string }) 
   return (
     <section className="px-4 py-10 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
+        {SHELVES.length > 1 ? (
         <div
           className="grid grid-cols-2 gap-2 text-sm font-semibold sm:max-w-md"
           role="tablist"
@@ -221,8 +234,14 @@ export function EnquiryCart({ turnstileSiteKey }: { turnstileSiteKey: string }) 
             );
           })}
         </div>
+        ) : null}
 
-        <div role="tabpanel" id="enquiry-panel" aria-labelledby={`enquiry-tab-${activeShelf}`}>
+        <div
+          {...(SHELVES.length > 1
+            ? { role: "tabpanel", "aria-labelledby": `enquiry-tab-${activeShelf}` }
+            : {})}
+          id="enquiry-panel"
+        >
           {otherCount > 0 ? (
             <div className="mt-6">
               <StoreNotice
@@ -278,8 +297,7 @@ export function EnquiryCart({ turnstileSiteKey }: { turnstileSiteKey: string }) 
             <div className="mt-6 rounded-lg border border-grey-200 bg-white p-6">
               <h2 className="text-lg font-semibold text-ink">Your enquiry list is empty</h2>
               <p className="mt-2 text-sm leading-6 text-grey-600">
-                Items with a firm price can be added to this list from the store shelves, then
-                sent to us as one enquiry.
+                Items from the store can be added to this list, then sent to us as one enquiry.
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
                 <Link

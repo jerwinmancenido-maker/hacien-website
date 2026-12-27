@@ -40,6 +40,6 @@ describe("visual inspection fixes (sticky header, checks verbs, duplication, quo
     expect(quotePage).not.toContain("Draft Request Summary");
     expect(quotePage).not.toContain("evidence-gated");
     expect(quotePage).toContain("Please note:");
-    expect(quotePage).toContain("No online payment is collected.");
+    expect(quotePage).toContain("No payment is taken just for sending a request.");
   });
 });

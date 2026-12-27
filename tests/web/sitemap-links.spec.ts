@@ -4,7 +4,7 @@ vi.mock("server-only", () => ({}));
 
 import sitemap from "@/app/sitemap";
 import { categories, products } from "@/data/products";
-import { solutions } from "@/data/solutions";
+import { visibleSolutions } from "@/data/solutions";
 import { insights } from "@/data/insights";
 import { staticSitemapRoutes } from "@/lib/cms/inventory";
 
@@ -41,7 +41,7 @@ describe("Sitemap link hygiene", () => {
     for (const route of staticSitemapRoutes) {
       expect(urls.has(`https://haciensolutions.com${route}`)).toBe(true);
     }
-    for (const solution of solutions) {
+    for (const solution of visibleSolutions()) {
       expect(urls.has(`https://haciensolutions.com/solutions/${solution.slug}`)).toBe(true);
     }
     for (const category of categories) {

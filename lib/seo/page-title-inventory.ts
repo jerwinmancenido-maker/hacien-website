@@ -29,7 +29,7 @@ export const staticPageTitleSegments: Record<string, string> = {
   "/signup": "Request Customer Access",
   "/customer-workspace": "Customer Workspace",
   "/about/company-profile": "Company Profile",
-  "/brands": "Brands we carry",
+  "/brands": "Brands we can source",
   "/insights": "Enterprise Technology Knowledge Center | Insights",
   "/cms-preview": "CMS Preview",
   "/command-center/cms": "Command Center CMS Drafts",

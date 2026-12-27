@@ -24,6 +24,7 @@ const EXPECTED_CATALOG_NAMES = [
   "ChatProductCards",
   "EnquiryCart",
   "EnquiryForm",
+  "IndicativePriceList",
   "PageHero",
   "PriceBlock",
   "ProductCard",

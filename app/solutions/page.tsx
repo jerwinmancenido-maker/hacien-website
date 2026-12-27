@@ -11,7 +11,7 @@ import {
   enterpriseThumbSizes,
 } from "@/components/EnterpriseImagery";
 import { PremiumPageHero } from "@/components/PremiumPageHero";
-import { solutions } from "@/data/solutions";
+import { visibleSolutions } from "@/data/solutions";
 import { JsonLd } from "@/components/JsonLd";
 import { itemListJsonLd } from "@/lib/seo/json-ld";
 import { getSolutionsContent } from "@/lib/cms/content";
@@ -40,7 +40,7 @@ export default function SolutionsPage() {
 
   return (
     <>
-      <JsonLd data={itemListJsonLd(solutions.map((solution) => ({ name: solution.title, href: `/solutions/${solution.slug}` })))} />
+      <JsonLd data={itemListJsonLd(visibleSolutions().map((solution) => ({ name: solution.title, href: `/solutions/${solution.slug}` })))} />
       {/* No hero highlights: they duplicated the meaning cards and solution list below. */}
       <PremiumPageHero
         eyebrow={content.hero.eyebrow}
@@ -87,7 +87,7 @@ export default function SolutionsPage() {
             </p>
           </AnimatedContent>
           <div className="grid gap-4 md:grid-cols-2">
-            {solutions.map((solution, index) => (
+            {visibleSolutions().map((solution, index) => (
               <AnimatedContent key={solution.slug} delay={Math.min(index * 45, 320)}>
                 <Link href={`/solutions/${solution.slug}`} className="group block h-full">
                   <SpotlightCard className="h-full rounded-lg border border-slate-200 bg-white p-5 sm:p-6 shadow-sm transition group-hover:-translate-y-1 group-hover:shadow-xl group-hover:shadow-slate-950/10">

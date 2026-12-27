@@ -55,7 +55,7 @@ export default function QuotePage() {
           <div className="mx-auto mt-6 max-w-3xl space-y-4">
             <p className="rounded border border-grey-200 bg-grey-100 p-3 text-xs leading-5 text-grey-600">
               <span className="font-bold text-slate-800">Please note:</span>{" "}
-              Every request is reviewed before a quotation is prepared. No online payment is collected.
+              Every request is reviewed before a quotation is prepared. No payment is taken just for sending a request.
             </p>
             <div className="rounded-lg border border-grey-200 bg-grey-50 p-4">
               <div className="text-xs font-bold uppercase tracking-[0.16em] text-grey-700">

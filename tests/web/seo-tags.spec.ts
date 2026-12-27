@@ -7,7 +7,7 @@ import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { staticSitemapRoutes } from "@/lib/cms/inventory";
 import { validateCmsContent } from "@/lib/cms/content";
-import { solutions } from "@/data/solutions";
+import { visibleSolutions } from "@/data/solutions";
 import { categories, products } from "@/data/products";
 import { insights } from "@/data/insights";
 
@@ -85,7 +85,7 @@ async function collectAllPublicPageMetadata(): Promise<PageMetadataEntry[]> {
     { route: "/policies/history", metadata: policiesHistoryMeta },
   ];
 
-  for (const solution of solutions) {
+  for (const solution of visibleSolutions()) {
     const meta = await generateSolutionMeta({ params: Promise.resolve({ slug: solution.slug }) });
     entries.push({ route: `/solutions/${solution.slug}`, metadata: meta });
   }
@@ -131,7 +131,7 @@ function resolveCanonical(metadata: Metadata): string | null {
 describe("SEO: Search engine tags (PR 6)", () => {
   it("provides every public page with a unique title and unique description", async () => {
     const entries = await collectAllPublicPageMetadata();
-    expect(entries.length).toBeGreaterThanOrEqual(68);
+    expect(entries.length).toBeGreaterThanOrEqual(66); // 68 less the two licence solution pages gated off by HACIEN_ANNUAL_LICENCES_SHELF (B3)
 
     const titleMap = new Map<string, string>();
     const descMap = new Map<string, string>();

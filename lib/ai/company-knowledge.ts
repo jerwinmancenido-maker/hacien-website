@@ -7,7 +7,7 @@
 
 import billingSettings from "@/config/billing-compliance-settings.json";
 import { categories, products } from "@/data/products";
-import { solutions } from "@/data/solutions";
+import { visibleSolutions } from "@/data/solutions";
 import { getIndustriesContent } from "@/lib/cms/content";
 
 const PLATFORM = [
@@ -19,7 +19,7 @@ export function buildCompanyKnowledge(): string {
   const industries = getIndustriesContent();
   return [
     `Industries: ${industries.supportedIndustries.cards.map((card) => `${card.title} — ${card.text}`).join(" ")}`,
-    `Engagement detail: ${solutions.map((solution) => `${solution.title} — ${solution.summary}`).join(" ")}`,
+    `Engagement detail: ${visibleSolutions().map((solution) => `${solution.title} — ${solution.summary}`).join(" ")}`,
     `Technology categories, all for quotation, with no price published on the website: ${categories
       .map((category) => {
         const names = products
@@ -29,7 +29,7 @@ export function buildCompanyKnowledge(): string {
         return `${category.name} — ${category.summary} Profiles: ${names}.`;
       })
       .join(" ")}`,
-    `Quotation page: describe the product, quantity, delivery location, and deadline. Every request is reviewed before a quotation is prepared. No online payment is collected. A reference number is issued after the request is sent. ${billingSettings.quote_validity_disclaimer}`,
+    `Quotation page: describe the product, quantity, delivery location, and deadline. Every request is reviewed before a quotation is prepared. No payment is taken just for sending a request. A reference number is issued after the request is sent. ${billingSettings.quote_validity_disclaimer}`,
     `Operating platform, not for sale: ${PLATFORM.join(" ")}`,
   ].join("\n");
 }

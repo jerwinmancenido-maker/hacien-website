@@ -100,7 +100,7 @@ export const quoteGuide = {
     "For government buyers: the technical specifications, and whether you need a conforme.",
     "Anything HACIEN should not assume: existing cable, existing racks, or a software license you already own.",
   ],
-  note: "The website does not take payment. Terms, including any deposit, are written in the quotation and confirmed before an order is placed.",
+  note: "No payment is taken just for sending a request. Terms, including any deposit, are written in the quotation and confirmed before an order is placed.",
 };
 
 export const projectIntegration = {

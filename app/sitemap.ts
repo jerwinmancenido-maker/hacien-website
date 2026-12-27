@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { categories, products } from "@/data/products";
-import { solutions } from "@/data/solutions";
+import { visibleSolutions } from "@/data/solutions";
 import { insights } from "@/data/insights";
 import { staticSitemapRoutes } from "@/lib/cms/inventory";
 import { visibleStoreProducts } from "@/lib/store/catalogue";
@@ -15,7 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly" as const,
       priority: route === "" ? 1 : 0.8,
     })),
-    ...solutions.map((solution) => ({
+    ...visibleSolutions().map((solution) => ({
       url: `${baseUrl}/solutions/${solution.slug}`,
       lastModified: new Date(),
       changeFrequency: "weekly" as const,
