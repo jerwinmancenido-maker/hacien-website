@@ -13,6 +13,7 @@ vi.mock("@/lib/email/staff-notification", () => ({
 }));
 
 import { sendInquiryEmail } from "@/app/actions/send-inquiry";
+import { buildQuotePayload } from "@/lib/guided-chat/payloads";
 import {
   deriveSubmissionIdempotencyKey,
   fetchLeadTracking,
@@ -162,6 +163,42 @@ describe("sendInquiryEmail gateway wiring", () => {
     const body = JSON.parse(String(init.body)) as { payload: Record<string, unknown> };
     expect(body.payload.idempotencyKey).toBeUndefined();
     expect(body.payload.turnstileToken).toBeUndefined();
+  });
+
+  it("posts a Describe-requirements payload with the typed text in both message and notes", async () => {
+    // LEAD-2026-000023 regression: the guided-chat quote payload is built
+    // by the real builder (free text, empty cart) and must reach the
+    // gateway with the customer's text under `message` - the key the ERP
+    // intake reads - as well as `notes`.
+    const payload = buildQuotePayload(
+      {
+        need: "Please quote 25 laptops for our new office in Makati.",
+        name: "Maria Santos",
+        company: "Acme Corp",
+        email: "describe@acme.example.ph",
+        phone: "09171234567",
+        location: "Makati",
+        targetDate: "2026-12-30",
+      },
+      [],
+      { website: "", formStartedAt: FORM_STARTED_AT, turnstileToken: "token-one" },
+    );
+
+    const result = await sendInquiryEmail(payload);
+
+    expect(result.success).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(init.body)) as {
+      payload: Record<string, unknown>;
+    };
+    expect(body.payload.intakePath).toBe("Describe requirements");
+    expect(body.payload.message).toBe(
+      "Please quote 25 laptops for our new office in Makati.",
+    );
+    expect(body.payload.notes).toBe(
+      "Please quote 25 laptops for our new office in Makati.",
+    );
   });
 
   it("reuses the same Idempotency-Key when the same submission is retried", async () => {

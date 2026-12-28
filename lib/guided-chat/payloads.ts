@@ -71,6 +71,12 @@ export function buildQuotePayload(
     targetDate: answers.targetDate || "",
     budgetRange: answers.budgetRange || "",
     notes: answers.need || "",
+    // The ERP intake reads its Message from `message` - every other
+    // flow sends one, and the quote path historically sent the typed
+    // text only as `notes`, so a free-text request arrived with its
+    // message lost (LEAD-2026-000023). Both keys carry the text now;
+    // the website's own email summaries keep reading `notes`.
+    message: answers.need || "",
     requirements: requirementLines,
     requirementBlocks: requirements,
     requirementCount: requirements.length,
