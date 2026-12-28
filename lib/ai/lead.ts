@@ -69,6 +69,24 @@ export function isTinPlaceholder(value: string): boolean {
   return /^(none|n\/?a|na|no tin|wala|not applicable|-+)$/i.test(value.trim());
 }
 
+/** Placeholder tokens standing in for real free-text content —
+ *  "<UNKNOWN>", "n/a", "none", and their kin. A value counts as a
+ *  placeholder only when the WHOLE trimmed value is the sentinel: a
+ *  real sentence that merely contains the word "unknown" ("Brand
+ *  unknown — any equivalent is fine") is content and must survive.
+ *  Treat a placeholder as empty everywhere (sanitize, merge,
+ *  readiness, submit validation), the same posture as
+ *  isTinPlaceholder: the model once emitted "<UNKNOWN>" for an
+ *  unfilled need and it passed every gate to the ERP as the
+ *  customer's message (LEAD-2026-000023). */
+export function isContentPlaceholder(value: string): boolean {
+  const trimmed = value.trim();
+  return (
+    /^<[^>]{1,40}>$/.test(trimmed) ||
+    /^(unknown|n\/?a|none|not specified|not provided|-+)$/i.test(trimmed)
+  );
+}
+
 export function isBusinessType(value: string): value is BusinessType {
   return (BUSINESS_TYPES as readonly string[]).includes(value);
 }
@@ -156,6 +174,13 @@ export function quoteLeadIssues(fields: GuidedChatAnswers): { missing: string[];
   const tinRaw = (fields.tin || "").trim();
   const tin = isTinPlaceholder(tinRaw) ? "" : tinRaw;
   if (tin && !isTin(tin)) invalid.push("tin");
+  // A placeholder need is no answer at all. It reads as filled in the
+  // loops above (non-empty, length >= 2), so it is checked explicitly
+  // here, beside the TIN placeholder rule: readiness must never pass
+  // on a sentinel emitted for an unfilled field (LEAD-2026-000023).
+  if (isContentPlaceholder(fields.need || "") && !missing.includes("need")) {
+    missing.push("need");
+  }
   // buyerReference is required only when the visitor gave a government
   // businessType — procurementType derivation never depends on
   // businessType being required (owner decision, 2026-11-20).

@@ -17,6 +17,7 @@ import {
 } from "@/lib/ai/chat-product-cards";
 import {
   isCompletePersonName,
+  isContentPlaceholder,
   isPhilippineMobile,
   isTin,
   isTinPlaceholder,
@@ -149,9 +150,12 @@ export function sanitizeIntakeFields(
     // (Bugbot Medium at e14aa70).
     if (key === "tin" && isTinPlaceholder(trimmed)) continue;
     if (key === "need" || key === "details" || key === "message") {
+      // Real lines only: injection lines and whole-line placeholder
+      // sentinels ("<UNKNOWN>") are dropped, so a whole-value
+      // sentinel is never stored (LEAD-2026-000023).
       const kept = trimmed
         .split("\n")
-        .filter((line) => !isInjectionText(line))
+        .filter((line) => !isInjectionText(line) && !isContentPlaceholder(line))
         .join("\n")
         .trim();
       if (kept) clean[key] = kept;

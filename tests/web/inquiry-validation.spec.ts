@@ -86,6 +86,36 @@ describe("validateInquiryPayload", () => {
     expect(validateInquiryPayload(payload)).toEqual({ ok: true });
   });
 
+  it("rejects a quote payload whose free text is a placeholder sentinel (LEAD-2026-000023)", () => {
+    const payload = buildQuotePayload(
+      {
+        name: "Example Person",
+        email: "buyer@example.com",
+        need: "<UNKNOWN>",
+      },
+      [],
+      META,
+    );
+    // The builder mirrors the need into both notes and message; a
+    // whole-value placeholder in either must fail the last website
+    // gate before the Gateway.
+    expect(payload.notes).toBe("<UNKNOWN>");
+    expect(validateInquiryPayload(payload).ok).toBe(false);
+  });
+
+  it("accepts a quote whose need is a real sentence containing the word unknown", () => {
+    const payload = buildQuotePayload(
+      {
+        name: "Example Person",
+        email: "buyer@example.com",
+        need: "Brand unknown — any equivalent is fine",
+      },
+      [],
+      META,
+    );
+    expect(validateInquiryPayload(payload)).toEqual({ ok: true });
+  });
+
   it("accepts an inquiry whose composed message passes the long-field cap", () => {
     const payload = buildInquiryPayload(
       {

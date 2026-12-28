@@ -412,6 +412,22 @@ describe("quote lead and documents", () => {
     expect(quoteLeadReady({ ...base, name: "Maria Santos", tin: "wala" })).toBe(true);
   });
 
+  it("treats a placeholder need as missing, however complete the rest is (LEAD-2026-000023)", () => {
+    const base = {
+      name: "Maria Santos",
+      company: "Northwind BPO",
+      email: "maria.santos@northwind.example",
+      phone: "09171234567",
+      location: "Pasig City",
+      targetDate: "2026-12-15",
+    };
+    expect(quoteLeadReady({ ...base, need: "<UNKNOWN>" })).toBe(false);
+    expect(quoteLeadReady({ ...base, need: "n/a" })).toBe(false);
+    expect(quoteLeadReady({ ...base, need: "10 laptops, 16GB" })).toBe(true);
+    // A real sentence containing "unknown" is content, not a sentinel.
+    expect(quoteLeadReady({ ...base, need: "Brand unknown — any equivalent is fine" })).toBe(true);
+  });
+
   it("treats businessType, position, and businessAddress as optional for quote readiness (owner, 2026-11-20)", () => {
     const withoutOptional = {
       need: "10 laptops, 16GB",

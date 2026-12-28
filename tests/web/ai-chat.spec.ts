@@ -285,6 +285,7 @@ describe("AI chat knowledge sheet", () => {
   it("never lets the model fill or ASK for buyer type, and walks a callback name first, then phone", () => {
     const prompt = buildAiChatSystemPrompt();
     expect(prompt).toContain("never guess or infer a value");
+    expect(prompt).toContain("Never put a placeholder token in a field");
     expect(prompt).toContain("Buyer type (procurementType): NEVER ask for it");
     expect(prompt).toContain("Never ask for information the visitor has already given");
     expect(prompt).not.toContain("if it has not been said, ask for it");
@@ -427,6 +428,22 @@ describe("AI intake sanitization", () => {
     expect(sanitizeIntakeFields("inquiry", { inquiryType: "Privacy request" })).toEqual({
       inquiryType: "Privacy request",
     });
+  });
+
+  it("drops placeholder sentinels from free-text fields but keeps real content (LEAD-2026-000023)", () => {
+    // A whole-value sentinel is no answer at all — never stored.
+    expect(sanitizeIntakeFields("quote", { need: "<UNKNOWN>" })).toEqual({});
+    expect(sanitizeIntakeFields("quote", { need: "n/a" })).toEqual({});
+    expect(sanitizeIntakeFields("inquiry", { message: "<UNKNOWN>" })).toEqual({});
+    // A sentinel line inside a real need is dropped; the real lines stay.
+    expect(sanitizeIntakeFields("quote", { need: "10 laptops\n<UNKNOWN>" })).toEqual({
+      need: "10 laptops",
+    });
+    // A real sentence that merely contains the word "unknown" is
+    // content, not a placeholder, and survives untouched.
+    expect(
+      sanitizeIntakeFields("quote", { need: "Brand unknown — any equivalent is fine" }),
+    ).toEqual({ need: "Brand unknown — any equivalent is fine" });
   });
 
   it("a callback with only a name never reaches the review card — the phone must follow", () => {
@@ -963,6 +980,30 @@ describe("sendAiChatMessage guards", () => {
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.turn.fields.tin).toBe("123-456-789");
+    }
+  });
+
+  it("never lets a placeholder overwrite a real earlier need (LEAD-2026-000023)", async () => {
+    process.env.ANTHROPIC_API_KEY = "test" + "-key";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        anthropicToolResponse({
+          reply: "Noted — anything else I should add?",
+          path: "quote",
+          fields: { need: "<UNKNOWN>" },
+          readyToReview: false,
+        }),
+      ),
+    );
+    const result = await sendAiChatMessage({
+      messages: [{ role: "user", content: "That is everything" }],
+      path: "quote",
+      fields: { need: "10 laptops" },
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.turn.fields.need).toBe("10 laptops");
     }
   });
 

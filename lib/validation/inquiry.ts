@@ -40,7 +40,15 @@
  * sizes count toward the same absolute ceiling, so no key name is a
  * route around the caps. An absent (null/undefined) value counts as an
  * empty field, as it does today.
+ *
+ * A whole-value placeholder in the free-text fields (notes, or message
+ * where a flow sends one) is rejected outright: "<UNKNOWN>" is not
+ * content, and letting it through once put a sentinel in front of the
+ * Gateway as the customer's message (LEAD-2026-000023). The check is
+ * whole-value only — a real sentence containing "unknown" is content.
  */
+
+import { isContentPlaceholder } from "@/lib/ai/lead";
 
 export const INQUIRY_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -276,6 +284,22 @@ export function validateInquiryPayload(
         ok: false,
         error:
           "One of the fields is too long - please shorten it and try again.",
+      };
+    }
+  }
+
+  // A whole-value placeholder in the free-text fields is not content:
+  // it passes every cap above (short, well-formed), so it is rejected
+  // explicitly here, the last website gate before the Gateway
+  // (LEAD-2026-000023). Whole-value only — a real sentence that
+  // contains the word "unknown" is content and passes.
+  for (const key of ["notes", "message"] as const) {
+    const value = formData[key];
+    if (typeof value === "string" && isContentPlaceholder(value)) {
+      return {
+        ok: false,
+        error:
+          "One of the fields is missing its details - please fill it in and try again.",
       };
     }
   }
