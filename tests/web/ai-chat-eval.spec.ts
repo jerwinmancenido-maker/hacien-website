@@ -428,6 +428,23 @@ describe("quote lead and documents", () => {
     expect(quoteLeadReady({ ...base, need: "Brand unknown — any equivalent is fine" })).toBe(true);
   });
 
+  it("treats a placeholder in any required substance field as missing (LEAD-2026-000023, M3)", () => {
+    const base = {
+      name: "Maria Santos",
+      need: "10 laptops, 16GB",
+      company: "Northwind BPO",
+      email: "maria.santos@northwind.example",
+      phone: "09171234567",
+      location: "Pasig City",
+      targetDate: "2026-12-15",
+    };
+    expect(quoteLeadReady({ ...base, targetDate: "<UNKNOWN>" })).toBe(false);
+    expect(quoteLeadReady({ ...base, company: "<UNKNOWN>" })).toBe(false);
+    expect(quoteLeadReady({ ...base, location: "<UNKNOWN>" })).toBe(false);
+    // A real date in the visitor's own words is untouched.
+    expect(quoteLeadReady({ ...base, targetDate: "Before Dec 30" })).toBe(true);
+  });
+
   it("treats businessType, position, and businessAddress as optional for quote readiness (owner, 2026-11-20)", () => {
     const withoutOptional = {
       need: "10 laptops, 16GB",

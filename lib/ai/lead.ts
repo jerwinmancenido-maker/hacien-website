@@ -80,7 +80,12 @@ export function isTinPlaceholder(value: string): boolean {
  *  unfilled need and it passed every gate to the ERP as the
  *  customer's message (LEAD-2026-000023). */
 export function isContentPlaceholder(value: string): boolean {
-  const trimmed = value.trim();
+  // Trailing punctuation is stripped before matching: a sentinel
+  // wearing a full stop or a bang ("<UNKNOWN>.", "Unknown.", "N/A!")
+  // is the same non-answer (cold-review M1). The strip can only ever
+  // expose a match when what remains IS a sentinel — a real sentence
+  // ("We need 10 laptops.") never reduces to one.
+  const trimmed = value.trim().replace(/[.!?,;:\s]+$/, "");
   return (
     /^<[^>]{1,40}>$/.test(trimmed) ||
     /^(unknown|n\/?a|none|not specified|not provided|-+)$/i.test(trimmed)
@@ -174,12 +179,21 @@ export function quoteLeadIssues(fields: GuidedChatAnswers): { missing: string[];
   const tinRaw = (fields.tin || "").trim();
   const tin = isTinPlaceholder(tinRaw) ? "" : tinRaw;
   if (tin && !isTin(tin)) invalid.push("tin");
-  // A placeholder need is no answer at all. It reads as filled in the
-  // loops above (non-empty, length >= 2), so it is checked explicitly
-  // here, beside the TIN placeholder rule: readiness must never pass
-  // on a sentinel emitted for an unfilled field (LEAD-2026-000023).
-  if (isContentPlaceholder(fields.need || "") && !missing.includes("need")) {
-    missing.push("need");
+  // A placeholder in a required substance field is no answer at
+  // all. It reads as filled in the loops above (non-empty, length
+  // >= 2), so it is checked explicitly here, beside the TIN
+  // placeholder rule: readiness must never pass on a sentinel
+  // emitted for an unfilled field — need, company, location, or
+  // targetDate alike (LEAD-2026-000023, cold-review M3). The
+  // optional substance fields (position, businessAddress) are not
+  // pushed to missing: they must not block the review card, a
+  // placeholder there is simply no answer, and the sanitizer
+  // already drops it on the AI path.
+  for (const id of FILLED) {
+    if (!required.includes(id)) continue;
+    if (isContentPlaceholder(fields[id] || "") && !missing.includes(id)) {
+      missing.push(id);
+    }
   }
   // buyerReference is required only when the visitor gave a government
   // businessType — procurementType derivation never depends on

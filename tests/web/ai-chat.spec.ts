@@ -446,6 +446,26 @@ describe("AI intake sanitization", () => {
     ).toEqual({ need: "Brand unknown — any equivalent is fine" });
   });
 
+  it("drops punctuation-wearing sentinels and sentinels in single-line fields (LEAD-2026-000023, M1/M3)", () => {
+    // A sentinel wearing trailing punctuation is the same non-answer
+    // (cold-review M1): the shared check strips it before matching.
+    expect(sanitizeIntakeFields("quote", { need: "<UNKNOWN>." })).toEqual({});
+    expect(sanitizeIntakeFields("quote", { need: "Unknown." })).toEqual({});
+    expect(sanitizeIntakeFields("quote", { need: "N/A!" })).toEqual({});
+    // A real sentence that merely ends in a full stop is content.
+    expect(sanitizeIntakeFields("quote", { need: "We need 10 laptops." })).toEqual({
+      need: "We need 10 laptops.",
+    });
+    // The whole-value drop covers every field, not just the
+    // free-text ones: a sentinel emitted for a target date or a
+    // company is never stored either (cold-review M3).
+    expect(sanitizeIntakeFields("quote", { targetDate: "<UNKNOWN>" })).toEqual({});
+    expect(sanitizeIntakeFields("quote", { company: "<UNKNOWN>" })).toEqual({});
+    expect(sanitizeIntakeFields("quote", { targetDate: "Before Dec 30" })).toEqual({
+      targetDate: "Before Dec 30",
+    });
+  });
+
   it("a callback with only a name never reaches the review card — the phone must follow", () => {
     const turn = parseAiChatTurn({
       reply: "Thanks, Ana — what's the best number to call you on?",

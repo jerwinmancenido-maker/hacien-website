@@ -116,6 +116,63 @@ describe("validateInquiryPayload", () => {
     expect(validateInquiryPayload(payload)).toEqual({ ok: true });
   });
 
+  it("rejects a quote payload whose free text is a punctuation-wearing sentinel (LEAD-2026-000023, M1)", () => {
+    // The builder mirrors the need into notes and message; a sentinel
+    // wearing trailing punctuation is the same non-answer and must
+    // fail the last website gate just the same.
+    for (const need of ["<UNKNOWN>.", "Unknown.", "N/A!"]) {
+      const payload = buildQuotePayload(
+        {
+          name: "Example Person",
+          email: "buyer@example.com",
+          need,
+        },
+        [],
+        META,
+      );
+      expect(validateInquiryPayload(payload).ok).toBe(false);
+    }
+  });
+
+  it("accepts a store enquiry list whose spare notes are a placeholder but whose lines are real (LEAD-2026-000023, M2)", () => {
+    // Mirrors buildEnquirySubmission (lib/store/enquiry-list.ts):
+    // the product lines travel in `requirements` and the contact
+    // notes are an optional extra — an "n/a" there must not lose
+    // a real product-list lead.
+    const payload = {
+      type: "Universal RFQ Gateway Submission",
+      website: "",
+      formStartedAt: String(Date.now() - 60_000),
+      turnstileToken: "test-token",
+      name: "Example Person",
+      company: "Example Trading",
+      email: "buyer@example.com",
+      phone: "09171234567",
+      intakePath: "Store enquiry list",
+      notes: "n/a",
+      requirements:
+        "1. Computers & Laptops — quantity/scope: 25 units for the new office floor",
+      requirementCount: 1,
+      sourceUrl: "/store/enquiry-list",
+      submittedAt: new Date().toISOString(),
+    };
+    expect(validateInquiryPayload(payload)).toEqual({ ok: true });
+  });
+
+  it("accepts a quote whose blocks carry the substance even when its note is a placeholder (LEAD-2026-000023, M2)", () => {
+    const payload = buildQuotePayload(
+      {
+        name: "Example Person",
+        email: "buyer@example.com",
+        need: "none",
+      },
+      [REQUIREMENT_BLOCK],
+      META,
+    );
+    expect(payload.notes).toBe("none");
+    expect(validateInquiryPayload(payload)).toEqual({ ok: true });
+  });
+
   it("accepts an inquiry whose composed message passes the long-field cap", () => {
     const payload = buildInquiryPayload(
       {
