@@ -40,7 +40,19 @@
  * sizes count toward the same absolute ceiling, so no key name is a
  * route around the caps. An absent (null/undefined) value counts as an
  * empty field, as it does today.
+ *
+ * A whole-value placeholder in the free-text fields (notes, or message
+ * where a flow sends one) is rejected when it is the payload's only
+ * substance: "<UNKNOWN>" is not content, and letting it through once
+ * put a sentinel in front of the Gateway as the customer's message
+ * (LEAD-2026-000023). A payload carrying real requirement lines or
+ * blocks keeps them even when an optional free-text field holds a
+ * placeholder — the store enquiry list's spare "n/a" note must not
+ * lose a real product-list lead. The check is whole-value only — a
+ * real sentence containing "unknown" is content.
  */
+
+import { isContentPlaceholder } from "@/lib/ai/lead";
 
 export const INQUIRY_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -202,6 +214,33 @@ function machineFieldSize(key: string, value: unknown): MachineFieldSize {
   }
 }
 
+/** True when the payload carries real requirement substance of its
+ *  own — formatted requirement lines, or at least one requirement
+ *  block holding real text — so a placeholder sitting in an optional
+ *  free-text field is a non-answer in a spare field, not a
+ *  content-free submission. A block counts as real when any of its
+ *  string values is real text; a bare string entry is measured the
+ *  same way. */
+function hasRealRequirementContent(formData: Record<string, unknown>): boolean {
+  const requirements = fieldString(formData, "requirements").trim();
+  if (requirements && !isContentPlaceholder(requirements)) return true;
+  const blocks = formData.requirementBlocks;
+  if (!Array.isArray(blocks)) return false;
+  return blocks.some((entry) => {
+    if (typeof entry === "string") {
+      const text = entry.trim();
+      return Boolean(text) && !isContentPlaceholder(text);
+    }
+    if (!entry || typeof entry !== "object") return false;
+    return Object.values(entry as Record<string, unknown>).some(
+      (value) =>
+        typeof value === "string" &&
+        Boolean(value.trim()) &&
+        !isContentPlaceholder(value),
+    );
+  });
+}
+
 export function validateInquiryPayload(
   formData: Record<string, unknown>,
 ): InquiryValidation {
@@ -276,6 +315,30 @@ export function validateInquiryPayload(
         ok: false,
         error:
           "One of the fields is too long - please shorten it and try again.",
+      };
+    }
+  }
+
+  // A whole-value placeholder in the free-text fields is not content:
+  // it passes every cap above (short, well-formed), so it is rejected
+  // explicitly here, the last website gate before the Gateway
+  // (LEAD-2026-000023). Whole-value only — a real sentence that
+  // contains the word "unknown" is content and passes. The rejection
+  // stands only when the placeholder is the payload's whole
+  // substance: real requirement lines or blocks elsewhere carry the
+  // submission on their own (cold-review M2).
+  const hasSubstance = hasRealRequirementContent(formData);
+  for (const key of ["notes", "message"] as const) {
+    const value = formData[key];
+    if (
+      typeof value === "string" &&
+      isContentPlaceholder(value) &&
+      !hasSubstance
+    ) {
+      return {
+        ok: false,
+        error:
+          "One of the fields is missing its details - please fill it in and try again.",
       };
     }
   }

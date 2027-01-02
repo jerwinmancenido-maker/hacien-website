@@ -137,12 +137,37 @@ describe("guided chat payloads", () => {
     expect(payload.type).toBe("Universal RFQ Gateway Submission");
     expect(payload.intakePath).toBe("Describe requirements");
     expect(payload.notes).toBe("10 laptops");
+    expect(payload.message).toBe("10 laptops");
     expect(payload.requirementCount).toBe(1);
     expect(payload.requirements).toContain("Computers & Laptops");
     expect(payload.requirements).toContain("16GB RAM");
     expect(payload.attachmentInfo).toBe("No attachment selected");
     expect(payload.acceptsZeroCatalogProducts).toBe(true);
     expect(payload.turnstileToken).toBe("test-token");
+  });
+
+  it("quote payload carries free text in both message and notes, even with an empty cart", () => {
+    // LEAD-2026-000023: a Describe-requirements request typed as free text
+    // with no catalogue products reached the ERP with its message lost,
+    // because the payload carried the text only as `notes` and the intake
+    // reads `message`. Both keys must carry the typed text.
+    const payload = buildQuotePayload(
+      {
+        need: "25 laptops for our new office in Makati",
+        name: "Maria Santos",
+        company: "Acme Corp",
+        email: "buyer@acme.ph",
+        phone: "09171234567",
+        location: "Makati",
+        targetDate: "2026-12-30",
+      },
+      [],
+      META,
+    );
+    expect(payload.intakePath).toBe("Describe requirements");
+    expect(payload.requirementCount).toBe(0);
+    expect(payload.message).toBe("25 laptops for our new office in Makati");
+    expect(payload.notes).toBe("25 laptops for our new office in Makati");
   });
 
   it("quote payload carries the attached document exactly like the full form", () => {

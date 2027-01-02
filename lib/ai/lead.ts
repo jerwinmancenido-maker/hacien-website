@@ -69,6 +69,29 @@ export function isTinPlaceholder(value: string): boolean {
   return /^(none|n\/?a|na|no tin|wala|not applicable|-+)$/i.test(value.trim());
 }
 
+/** Placeholder tokens standing in for real free-text content —
+ *  "<UNKNOWN>", "n/a", "none", and their kin. A value counts as a
+ *  placeholder only when the WHOLE trimmed value is the sentinel: a
+ *  real sentence that merely contains the word "unknown" ("Brand
+ *  unknown — any equivalent is fine") is content and must survive.
+ *  Treat a placeholder as empty everywhere (sanitize, merge,
+ *  readiness, submit validation), the same posture as
+ *  isTinPlaceholder: the model once emitted "<UNKNOWN>" for an
+ *  unfilled need and it passed every gate to the ERP as the
+ *  customer's message (LEAD-2026-000023). */
+export function isContentPlaceholder(value: string): boolean {
+  // Trailing punctuation is stripped before matching: a sentinel
+  // wearing a full stop or a bang ("<UNKNOWN>.", "Unknown.", "N/A!")
+  // is the same non-answer (cold-review M1). The strip can only ever
+  // expose a match when what remains IS a sentinel — a real sentence
+  // ("We need 10 laptops.") never reduces to one.
+  const trimmed = value.trim().replace(/[.!?,;:\s]+$/, "");
+  return (
+    /^<[^>]{1,40}>$/.test(trimmed) ||
+    /^(unknown|n\/?a|none|not specified|not provided|-+)$/i.test(trimmed)
+  );
+}
+
 export function isBusinessType(value: string): value is BusinessType {
   return (BUSINESS_TYPES as readonly string[]).includes(value);
 }
@@ -156,6 +179,22 @@ export function quoteLeadIssues(fields: GuidedChatAnswers): { missing: string[];
   const tinRaw = (fields.tin || "").trim();
   const tin = isTinPlaceholder(tinRaw) ? "" : tinRaw;
   if (tin && !isTin(tin)) invalid.push("tin");
+  // A placeholder in a required substance field is no answer at
+  // all. It reads as filled in the loops above (non-empty, length
+  // >= 2), so it is checked explicitly here, beside the TIN
+  // placeholder rule: readiness must never pass on a sentinel
+  // emitted for an unfilled field — need, company, location, or
+  // targetDate alike (LEAD-2026-000023, cold-review M3). The
+  // optional substance fields (position, businessAddress) are not
+  // pushed to missing: they must not block the review card, a
+  // placeholder there is simply no answer, and the sanitizer
+  // already drops it on the AI path.
+  for (const id of FILLED) {
+    if (!required.includes(id)) continue;
+    if (isContentPlaceholder(fields[id] || "") && !missing.includes(id)) {
+      missing.push(id);
+    }
+  }
   // buyerReference is required only when the visitor gave a government
   // businessType — procurementType derivation never depends on
   // businessType being required (owner decision, 2026-11-20).

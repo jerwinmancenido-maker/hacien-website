@@ -17,6 +17,7 @@ import {
 } from "@/lib/ai/chat-product-cards";
 import {
   isCompletePersonName,
+  isContentPlaceholder,
   isPhilippineMobile,
   isTin,
   isTinPlaceholder,
@@ -148,10 +149,19 @@ export function sanitizeIntakeFields(
     // TIN placeholders are empty — never store or lock them
     // (Bugbot Medium at e14aa70).
     if (key === "tin" && isTinPlaceholder(trimmed)) continue;
+    // A whole-value content placeholder is empty for EVERY field,
+    // not just the free-text ones below: a sentinel the model emits
+    // for targetDate, location, or company is the same non-answer
+    // as one for need and is never stored (LEAD-2026-000023,
+    // cold-review M3).
+    if (isContentPlaceholder(trimmed)) continue;
     if (key === "need" || key === "details" || key === "message") {
+      // Real lines only: injection lines and whole-line placeholder
+      // sentinels ("<UNKNOWN>") are dropped, so a whole-value
+      // sentinel is never stored (LEAD-2026-000023).
       const kept = trimmed
         .split("\n")
-        .filter((line) => !isInjectionText(line))
+        .filter((line) => !isInjectionText(line) && !isContentPlaceholder(line))
         .join("\n")
         .trim();
       if (kept) clean[key] = kept;

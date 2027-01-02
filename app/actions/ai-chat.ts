@@ -30,6 +30,7 @@ import { buildAiChatSystemPrompt } from "@/lib/ai/knowledge";
 import { screenAiReply } from "@/lib/ai/output-guard";
 import { SCOPE_CLARIFY, SCOPE_REFUSAL, classifyUserTurn } from "@/lib/ai/scope";
 import { buildTurnContext } from "@/lib/ai/turn-context";
+import { isContentPlaceholder } from "@/lib/ai/lead";
 import {
   intakeReady,
   isAiChatPath,
@@ -511,6 +512,18 @@ function mergeFilled(
   const merged: GuidedChatAnswers = { ...prior };
   for (const [key, value] of Object.entries(incoming)) {
     if (!value.trim()) continue;
+    // A placeholder is not a value: an incoming whole-value sentinel
+    // for a content field counts as absent, so a later turn's
+    // "<UNKNOWN>" can never overwrite a real earlier need/details/
+    // message. need is deliberately NOT a locked field (a correction
+    // must be able to refine it), so without this the sentinel walks
+    // straight over the visitor's real text (LEAD-2026-000023).
+    if (
+      (key === "need" || key === "details" || key === "message") &&
+      isContentPlaceholder(value)
+    ) {
+      continue;
+    }
     const existing = prior[key] || "";
     if (LOCKED_INTAKE_FIELDS.has(key) && isUsableIntakeValue(key, existing, path)) continue;
     merged[key] = value;
